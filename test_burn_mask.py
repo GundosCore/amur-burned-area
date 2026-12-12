@@ -73,6 +73,30 @@ class SyntheticPairTest(unittest.TestCase):
         self.assertIn("код 0 (фон)", text)
         self.assertIn("знаменатель", explain(*self.args, row=5, col=0))
 
+    def test_rejects_bad_parameters(self):
+        out = self.root / "mask.tif"
+        for kwargs, message in [({"threshold": float("nan")}, "конечным"),
+                                ({"threshold": 5}, r"\[-2, 2\]"),
+                                ({"scale": 0}, "больше 0"),
+                                ({"offset": float("inf")}, "конечным")]:
+            with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ValueError, message):
+                predict(*self.args, out, **kwargs)
+
+    def test_refuses_to_overwrite_inputs(self):
+        before, after, mask = self.args
+        for out in (mask, after / "B8A.tif", before / "new.tif", self.root / "mask.png"):
+            with self.subTest(out=out), self.assertRaises(ValueError):
+                predict(*self.args, out)
+        with rasterio.open(after / "B8A.tif") as src:
+            self.assertEqual(src.read(1)[2, 2], 1440)
+
+    def test_threshold_source_follows_threshold(self):
+        from burn_mask import THRESHOLD_SOURCE, describe_threshold
+        self.assertEqual(describe_threshold(0.1)[0], THRESHOLD_SOURCE)
+        self.assertNotIn("FIREMON", describe_threshold(0.2)[0])
+        self.assertEqual(describe_threshold(0.2, "подобран на событиях разработки")[0],
+                         "подобран на событиях разработки")
+
     def test_mlflow_replay(self):
         try:
             import mlflow  # noqa: F401
@@ -87,6 +111,11 @@ class SyntheticPairTest(unittest.TestCase):
         run_id = track(db, args, stats, input_hashes(*self.args), mask_fingerprint(out))
         same, message = replay(db, run_id, self.root / "replay.tif")
         self.assertTrue(same, message)
+        from burn_mask import export_run
+        card = export_run(db, run_id, self.root / "card.json")
+        self.assertEqual(card["params"]["threshold"], "0.1")
+        self.assertIn("prediction/mask.tif", card["artifacts"])
+        self.assertIn("FIREMON", card["tags"]["threshold_source"])
         with rasterio.open(self.args[1] / "B12.tif", "r+") as dst:
             dst.write(np.full((6, 6), 1, dtype="uint16"), 1)
         same, message = replay(db, run_id, self.root / "replay2.tif")

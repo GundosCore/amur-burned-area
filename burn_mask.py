@@ -82,8 +82,34 @@ def mask_fingerprint(path: Path) -> str:
     return digest.hexdigest()
 
 
+def check_parameters(threshold, scale, offset) -> None:
+    """dNBR лежит в [-2, 2]; масштаб положителен; все числа конечны."""
+    values = {"threshold": threshold, "scale": scale, "offset": offset}
+    for name, value in values.items():
+        if not np.isfinite(value):
+            raise ValueError(f"{name} должен быть конечным числом, получено {value}")
+    if not -2 <= threshold <= 2:
+        raise ValueError(f"порог dNBR должен лежать в [-2, 2], получено {threshold}")
+    if scale <= 0:
+        raise ValueError(f"scale должен быть больше 0, получено {scale}")
+
+
+def check_output(out: Path, before: Path, after: Path, mask: Path) -> None:
+    """Не даёт записать прогноз поверх входов или в каталоги дат."""
+    if out.suffix.lower() not in (".tif", ".tiff"):
+        raise ValueError(f"{out}: результат должен быть файлом .tif")
+    target = out.resolve()
+    if target == mask.resolve():
+        raise ValueError(f"{out}: нельзя перезаписать маску пригодности")
+    for folder in (before, after):
+        if target.parent == folder.resolve():
+            raise ValueError(f"{out}: нельзя писать результат в каталог входных снимков {folder}")
+
+
 def predict(before: Path, after: Path, mask: Path, out: Path, threshold=DEFAULT_THRESHOLD,
             scale=DEFAULT_SCALE, offset=DEFAULT_OFFSET) -> dict:
+    check_parameters(threshold, scale, offset)
+    check_output(out, before, after, mask)
     validate(before, after, mask)
     out.parent.mkdir(parents=True, exist_ok=True)
     counts = np.zeros(256, dtype="int64")
@@ -137,6 +163,7 @@ def verify_output(out: Path, reference: Path, stats: dict) -> None:
 def explain(before: Path, after: Path, mask: Path, row: int, col: int, threshold=DEFAULT_THRESHOLD,
             scale=DEFAULT_SCALE, offset=DEFAULT_OFFSET) -> str:
     """Расчёт по шагам для одного пикселя."""
+    check_parameters(threshold, scale, offset)
     window = Window(col, row, 1, 1)
     raw = {}
     for path, name in zip(band_paths(before, after), ["до B8A", "до B12", "после B8A", "после B12"]):
@@ -183,21 +210,31 @@ def git_commit() -> str:
         return "unknown"
 
 
-def connect_mlflow(db: Path):
+def connect_mlflow(db: Path, name: str = "burn-mask"):
     import mlflow
     db = db.resolve()
     mlflow.set_tracking_uri(f"sqlite:///{db.as_posix()}")
-    name = "burn-mask"
     if mlflow.get_experiment_by_name(name) is None:
         mlflow.create_experiment(name, artifact_location=(db.parent / "mlartifacts").as_uri())
     mlflow.set_experiment(name)
     return mlflow
 
 
+def describe_threshold(threshold: float, source: str | None = None) -> tuple[str, str]:
+    """Источник порога и вид эксперимента для журнала: FIREMON только для порога по умолчанию."""
+    if source:
+        return source, f"порог {threshold:g}: {source}"
+    if threshold == DEFAULT_THRESHOLD:
+        return THRESHOLD_SOURCE, "порог FIREMON зафиксирован заранее, на проверочном событии не подбирался"
+    return ("задан вручную через --threshold, источник не указан",
+            f"порог {threshold:g} задан вручную; не выдавать за заранее зафиксированный")
+
+
 def track(db: Path, args, stats: dict, hashes: dict, fingerprint: str) -> str:
     mlflow = connect_mlflow(db)
+    source, kind = describe_threshold(args.threshold, getattr(args, "threshold_source", None))
     config = {"method": "dnbr_threshold", "threshold": args.threshold,
-              "threshold_source": THRESHOLD_SOURCE, "scale": args.scale, "offset": args.offset,
+              "threshold_source": source, "scale": args.scale, "offset": args.offset,
               "bands": list(BANDS), "codes": {"background": BACKGROUND, "burned": BURNED,
                                               "no_estimate": NO_ESTIMATE}}
     dataset_version = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()[:12]
@@ -208,9 +245,9 @@ def track(db: Path, args, stats: dict, hashes: dict, fingerprint: str) -> str:
                            "mask": str(args.mask), "event": args.event or "",
                            "dataset_version": dataset_version})
         mlflow.log_metrics(stats)
-        mlflow.set_tags({"threshold_source": THRESHOLD_SOURCE, "git_commit": git_commit(),
+        mlflow.set_tags({"threshold_source": source, "git_commit": git_commit(),
                          "mask_fingerprint": fingerprint,
-                         "experiment_kind": "демонстрационная пара, порог зафиксирован заранее",
+                         "experiment_kind": kind,
                          "predict_command": shlex.join(sys.argv),
                          "replay_command": f"python burn_mask.py replay --run-id {run.info.run_id}",
                          **{f"sha256_{name}": value for name, value in hashes.items()}})
@@ -240,6 +277,28 @@ def replay(db: Path, run_id: str, out: Path) -> tuple[bool, str]:
                   f"{'совпал' if same else 'НЕ совпал'}: {fingerprint[:16]}")
 
 
+def export_run(db: Path, run_id: str, out: Path) -> dict:
+    """Карточка запуска MLflow в JSON: её можно хранить в Git и читать без MLflow."""
+    mlflow = connect_mlflow(db)
+    run = mlflow.get_run(run_id)
+    client = mlflow.MlflowClient()
+
+    def artifacts(path=None):
+        for item in client.list_artifacts(run_id, path):
+            yield from artifacts(item.path) if item.is_dir else [item.path]
+
+    card = {"run_id": run_id, "run_name": run.info.run_name, "status": run.info.status,
+            "experiment": mlflow.get_experiment(run.info.experiment_id).name,
+            "params": dict(sorted(run.data.params.items())),
+            "metrics": dict(sorted(run.data.metrics.items())),
+            "tags": {key: value for key, value in sorted(run.data.tags.items())
+                     if not key.startswith("mlflow.")},
+            "artifacts": sorted(artifacts())}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return card
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -257,6 +316,7 @@ def main() -> None:
     run.add_argument("--out", required=True, type=Path, help="Итоговый GeoTIFF 0/1/255")
     run.add_argument("--track", action="store_true", help="Записать запуск в локальный MLflow")
     run.add_argument("--event", help="Название события для MLflow")
+    run.add_argument("--threshold-source", help="Откуда взят порог, если он не FIREMON 0.1")
     pixel = commands.add_parser("explain", help="Расчёт по шагам для одного пикселя")
     inputs(pixel)
     pixel.add_argument("--row", required=True, type=int)
@@ -264,7 +324,10 @@ def main() -> None:
     again = commands.add_parser("replay", help="Повторить прогноз по run id из MLflow")
     again.add_argument("--run-id", required=True)
     again.add_argument("--out", type=Path, default=Path("data/processed/replay_mask.tif"))
-    for sub in (run, again):
+    card = commands.add_parser("export-run", help="Сохранить карточку запуска MLflow в JSON")
+    card.add_argument("--run-id", required=True)
+    card.add_argument("--out", required=True, type=Path)
+    for sub in (run, again, card):
         sub.add_argument("--mlflow-db", type=Path, default=REPO / "mlflow.db")
     args = parser.parse_args()
 
@@ -286,6 +349,9 @@ def main() -> None:
                 run_id = track(args.mlflow_db, args, stats, hashes, fingerprint)
                 print(f"MLflow run: {run_id}")
                 print(f"Повтор: python burn_mask.py replay --run-id {run_id}")
+        elif args.command == "export-run":
+            card = export_run(args.mlflow_db, args.run_id, args.out)
+            print(f"Карточка запуска {card['run_name']} записана в {args.out}")
         else:
             same, message = replay(args.mlflow_db, args.run_id, args.out)
             print(message)

@@ -86,18 +86,21 @@ EXPERIMENT = "burn-mask-compare"
 # На Windows GDAL падает на декодировании системных сообщений при чтении URL,
 # поэтому байты запрашивает urllib, а rasterio читает их как файл (как в задаче №1).
 
-def fetch_range(url: str, start: int, length: int) -> bytes:
+def fetch_range(url: str, start: int, length: int) -> tuple[bytes, int]:
     end = start + length - 1
     request = Request(url, headers={"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"})
     for attempt in range(3):
         try:
-            with urlopen(request, timeout=60) as response:
+            with urlopen(request, timeout=25) as response:
                 if response.status != 206:
                     raise OSError(f"{url}: HTTP {response.status} вместо 206")
+                interval, _, total = response.headers.get("Content-Range", "").partition("/")
+                if interval != f"bytes {start}-{end}" or not total.isdigit() or int(total) <= end:
+                    raise OSError(f"{url}: некорректный диапазон ответа")
                 data = response.read()
             if len(data) != length:
                 raise OSError(f"{url}: получено {len(data)} байт из {length}")
-            return data
+            return data, int(total)
         except OSError:
             if attempt == 2:
                 raise
@@ -127,7 +130,7 @@ class RangeFile(io.RawIOBase):
             return b""
         end = self.pos + size
         data = (self.head[self.pos:end] if end <= len(self.head)
-                else fetch_range(self.url, self.pos, size))
+                else fetch_range(self.url, self.pos, size)[0])
         self.pos = end
         return data
 
@@ -140,9 +143,8 @@ class RangeFile(io.RawIOBase):
 def read_cog(url: str, bounds_utm=None):
     """Окно COG по границам в UTM; без границ — только привязка всего файла."""
     name = url.rsplit("/", 2)[-2] + "_" + url.rsplit("/", 1)[-1]
-    with urlopen(Request(url, method="HEAD"), timeout=60) as response:
-        size = int(response.headers["Content-Length"])
-    head = fetch_range(url, 0, min(65536, size))
+    # Полный размер есть в Content-Range первого блока. Отдельный HEAD не нужен.
+    head, size = fetch_range(url, 0, 65536)
 
     def opener(path, mode="rb"):
         if Path(path).name != name or mode not in ("r", "rb"):
@@ -411,6 +413,8 @@ def check_events(events_path: Path = EVENTS, cache: Path = CACHE, out: Path = SP
         for pair in PAIRS:
             layers = event_layers(event, contours, pair, cache)
             result = check_event(layers, pair)
+            if pair == TEST_PAIR:
+                may_check = result["check"]
             if result["check"] == "прошло":
                 break
             failures.append(f"{pair[0][4:]}→{pair[1][4:]}: {result['check'].removeprefix('исключено: ')}")
@@ -418,7 +422,7 @@ def check_events(events_path: Path = EVENTS, cache: Path = CACHE, out: Path = SP
             layers = event_layers(event, contours, TEST_PAIR, cache)
             result = {**check_event(layers), "check": "исключено; " + "; ".join(failures)}
             pair = TEST_PAIR
-        result.update(before_date=pair[0], after_date=pair[1])
+        result.update(before_date=pair[0], after_date=pair[1], may_check=may_check)
         if quicklooks:
             quicklook(layers, quicklooks / f"{props['event_id']}_{pair[0]}_{pair[1]}.png")
         box = utm_bbox(event["geometry"])
@@ -447,7 +451,7 @@ def check_events(events_path: Path = EVENTS, cache: Path = CACHE, out: Path = SP
                                                  r["event_id"])) + [test]
     columns = ["event_id", "split", "group", "before_date", "after_date", "greenpeace_fid", "area_ha",
                "center_lon", "center_lat", "window_utm", "split_rule", "check", "contrast_before", "contrast_after", "valid_share",
-               "positive_px", "negative_px"]
+               "positive_px", "negative_px", "may_check"]
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=columns, extrasaction="ignore")

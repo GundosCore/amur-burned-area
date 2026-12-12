@@ -1,0 +1,3 @@
+# MLflow records the byte hashes of these two input files.
+docs/02-model/split.csv text eol=crlf
+docs/02-model/dev_events.geojson text eol=crlf

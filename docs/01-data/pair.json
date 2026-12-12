@@ -1,0 +1,171 @@
+{
+  "event_id": "AMUR-2020-SHP39429",
+  "event_id_type": "local",
+  "sensor": "Sentinel-2B MSI L2A",
+  "scenes": {
+    "20200505": {
+      "stac_id": "S2B_52UEV_20200505_0_L2A",
+      "safe": "S2B_MSIL2A_20200505T022549_N0214_R046_T52UEV_20200505T051652.SAFE",
+      "utc": "2020-05-05T02:33:51.425000Z",
+      "tile_cloud_pct": 4.408867,
+      "assets": {
+        "B04": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200505_0_L2A/B04.tif",
+        "B03": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200505_0_L2A/B03.tif",
+        "B02": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200505_0_L2A/B02.tif",
+        "B8A": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200505_0_L2A/B8A.tif",
+        "B12": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200505_0_L2A/B12.tif",
+        "SCL": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200505_0_L2A/SCL.tif"
+      }
+    },
+    "20200522": {
+      "stac_id": "S2B_52UEV_20200522_0_L2A",
+      "safe": "S2B_MSIL2A_20200522T021609_N0214_R003_T52UEV_20200522T050329.SAFE",
+      "utc": "2020-05-22T02:23:57.567000Z",
+      "tile_cloud_pct": 30.023018,
+      "assets": {
+        "B04": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200522_0_L2A/B04.tif",
+        "B03": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200522_0_L2A/B03.tif",
+        "B02": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200522_0_L2A/B02.tif",
+        "B8A": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200522_0_L2A/B8A.tif",
+        "B12": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200522_0_L2A/B12.tif",
+        "SCL": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020/5/S2B_52UEV_20200522_0_L2A/SCL.tif"
+      }
+    }
+  },
+  "epsg": 32652,
+  "width": 512,
+  "height": 614,
+  "affine_row_major": [
+    20,
+    0,
+    582200,
+    0,
+    -20,
+    5486480
+  ],
+  "bounds_utm": [
+    582200,
+    5474200,
+    592440,
+    5486480
+  ],
+  "dates": [
+    "20200505",
+    "20200522"
+  ],
+  "bands": {
+    "RGB": [
+      "B04",
+      "B03",
+      "B02"
+    ],
+    "B8A": [
+      "B8A"
+    ],
+    "B12": [
+      "B12"
+    ]
+  },
+  "raw_dn": {
+    "scale": 0.0001,
+    "offset": 0,
+    "nodata": 0
+  },
+  "prepared_reflectance": {
+    "dtype": "float32",
+    "scale": 1,
+    "offset": 0,
+    "nodata": "NaN"
+  },
+  "valid": {
+    "scl_keep": [
+      4,
+      5
+    ],
+    "all_bands_finite": true,
+    "both_dates": true,
+    "file": "data/processed/valid.tif",
+    "valid": 1,
+    "excluded": 0,
+    "window_pixels": 314368,
+    "window_valid_pixels": 313416,
+    "reference_valid_pixels": 67891
+  },
+  "reference": "data/raw/reference/selected_fire.gpkg",
+  "footprint": "data/raw/reference/aoi.geojson",
+  "reference_area_attribute_ha": 2725.264590648913,
+  "extent": {
+    "bbox_wgs84": [
+      130.164728,
+      49.429175,
+      130.245581,
+      49.507377
+    ],
+    "geojson": "data/raw/reference/extent.geojson",
+    "include": "pixel center in bbox",
+    "inside": "data/processed/extent/inside.tif",
+    "valid": "data/processed/extent/valid.tif",
+    "count": 127359,
+    "valid_count": 127148
+  },
+  "folders": {
+    "before": "20200505",
+    "after": "20200522"
+  },
+  "files": {
+    "before": {
+      "RGB": "data/processed/before/RGB.tif",
+      "B8A": "data/processed/before/B8A.tif",
+      "B12": "data/processed/before/B12.tif",
+      "SCL": "data/processed/before/SCL.tif",
+      "valid": "data/processed/before/valid.tif"
+    },
+    "after": {
+      "RGB": "data/processed/after/RGB.tif",
+      "B8A": "data/processed/after/B8A.tif",
+      "B12": "data/processed/after/B12.tif",
+      "SCL": "data/processed/after/SCL.tif",
+      "valid": "data/processed/after/valid.tif"
+    }
+  },
+  "cloud_assessment": {
+    "source": "SCL",
+    "cloud_classes": [
+      8,
+      9,
+      10
+    ],
+    "cloud_shadow_class": 3,
+    "rule": "pixel center",
+    "reference_pixels": 68063,
+    "bbox_pixels": 127359,
+    "by_date": {
+      "20200505": {
+        "reference_cloud_pixels": 0,
+        "reference_shadow_pixels": 0,
+        "bbox_cloud_pixels": 0,
+        "bbox_shadow_pixels": 0,
+        "window_cloud_pixels": 0
+      },
+      "20200522": {
+        "reference_cloud_pixels": 0,
+        "reference_shadow_pixels": 0,
+        "bbox_cloud_pixels": 0,
+        "bbox_shadow_pixels": 0,
+        "window_cloud_pixels": 1
+      }
+    }
+  },
+  "reference_source": {
+    "url": "https://maps.greenpeace.org/maps/spring_fires_2020/",
+    "archive": "burned_area_2020_topology.zip",
+    "index_zero_based": 39429,
+    "license": "CC BY-SA 2.0",
+    "credit": "Участники проекта по картографированию пожаров © Greenpeace 2020"
+  },
+  "imagery_source": {
+    "url": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
+    "terms": "https://dataspace.copernicus.eu/terms-and-conditions",
+    "credit": "Contains modified Copernicus Sentinel data 2020"
+  }
+}

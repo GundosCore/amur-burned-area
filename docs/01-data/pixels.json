@@ -1,0 +1,55 @@
+{
+  "raw": {
+    "S2B_52UEV_20200505_0_L2A": {
+      "B04": "de06a9e06e83656050b04fef4f709c71a4600a3daeabff7d1bd2da8f5ed7c509",
+      "B03": "af3cdd84797f8e9386ff5578ebb353025ee5a32955c2f1e31d4cca946a43de55",
+      "B02": "0ad8cd6cfc188067bb0067e05338b00bce9ed06cdb76a1c499e873bf15e7863a",
+      "B8A": "d515d9288b05ab70eba5dd61a90ddfb5192bbeb206353a369b20cd2d9881b2c9",
+      "B12": "6712300be13da7275b14fd64dfad77b4bb92c9149a9be41805aeccc9c9e1e845",
+      "SCL": "ca59126e5b57a4730c684274f28d32c956885e1e47bf354b5f78e15789321527"
+    },
+    "S2B_52UEV_20200522_0_L2A": {
+      "B04": "4e0f7e6ba80295857c7148491fc8f9605fcba4526ce54eaf6fc528be55dc58be",
+      "B03": "6ceb2b2aae3408f3a799b52001c6c7c935722f11bd9185848398facb5dd90132",
+      "B02": "14da629493295d91e0381593e4d5fde26a358884d8ac5e795296749f9d552d54",
+      "B8A": "96e8fb3d096675b46cf7f36c0f3d97f9f4477d01cecbf119789dee0f64e42321",
+      "B12": "2893f6a0caed0bc66eeb51c95f80a9bbd7d89f5ffe64095fda47bbc1cc91d212",
+      "SCL": "bf5becbdf2505697f762701329845a78989c2e6fcfbfb8970ee46565b8a62c3d"
+    }
+  },
+  "processed": {
+    "after/B12.tif": "96a67659daaec0ba73a91a70bb150a1c83407818471cda116c108e944ac8b2ce",
+    "after/B8A.tif": "21e158cfa2e3e7d3c112453b3a1a9f3d1948b6e6a9e5bd6476a7d3122526fb20",
+    "after/RGB.tif": "d8a950609dac283ac41b6b6ba7134a80275203e68c3fd8fb2d3a1a5d97e530f2",
+    "after/SCL.tif": "bf5becbdf2505697f762701329845a78989c2e6fcfbfb8970ee46565b8a62c3d",
+    "after/valid.tif": "9ccffbb86db3203df7cc672dedcab698c3dfdc44e6d6cfd390e73522c97512f8",
+    "before/B12.tif": "3a8223e02ef3e77ad14e993ca81b1d74cb6c555b377bd6238cb25760b976a637",
+    "before/B8A.tif": "7b0abab54681ab5731ab3a19f60a24d08c25cd725aaf268dd91a5860072d3dd2",
+    "before/RGB.tif": "d976e1fd9294553b37a742097d7251af2036fcd2874d346e39526e6ca3b382cb",
+    "before/SCL.tif": "ca59126e5b57a4730c684274f28d32c956885e1e47bf354b5f78e15789321527",
+    "before/valid.tif": "ac0a2e9fdab5b5c4987c705bdda2125d42d155b883835e3872c1b9aed4e12bc9",
+    "extent/inside.tif": "89431643f8ecef94f8f790781e03d48cebf0dc317960084ae84ed677f75514d4",
+    "extent/valid.tif": "4ba8235f810b2b579586106c6b4b046fe67f81264188086bac13a6b87fb58def",
+    "valid.tif": "94e617236114b851da5e01b5afaaa5f6c573669c2a0cc4922e572d0985ca7f45"
+  },
+  "geometry": "3ed22ca6c1407c0a0f6c23c845eadcdfedf0ed157b899bd89d321c73a9da1319",
+  "grid": {
+    "bounds_utm": [
+      582200,
+      5474200,
+      592440,
+      5486480
+    ],
+    "epsg": 32652,
+    "affine_row_major": [
+      20,
+      0,
+      582200,
+      0,
+      -20,
+      5486480
+    ],
+    "width": 512,
+    "height": 614
+  }
+}

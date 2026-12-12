@@ -1,0 +1,37 @@
+{
+  "event_id": "AMUR-2020-SHP39429",
+  "train_event_ids": [],
+  "tune_event_ids": [],
+  "before_date": "2020-05-05",
+  "event_evidence_from": "2020-05-07",
+  "event_evidence_to": "2020-05-10",
+  "after_date": "2020-05-22",
+  "ids": {
+    "before": "S2B_52UEV_20200505_0_L2A",
+    "after": "S2B_52UEV_20200522_0_L2A",
+    "prediction": "nikita/dnbr-mask 4817065; fixed dNBR >= 0.1, rerun fingerprint d5ca594046b06069",
+    "valid_mask": "PR #5 f0877fe, 313416/314368 common valid pixels",
+    "burned": "Greenpeace seasonal spring 2020 record 39429 zero based (PANGAEA.939429); conditional reference",
+    "unburned": "Four fixed 11x11 visually supported unburned green-up ROIs B01-B04"
+  },
+  "prediction": "../data/processed/prediction.tif",
+  "valid_mask": "../data/processed/valid.tif",
+  "burned": "../docs/01-data/reference/selected_fire.geojson",
+  "unburned": "review/background_visual_rois.geojson",
+  "pred_burned_code": 1,
+  "pred_unburned_code": 0,
+  "valid_codes": [1],
+  "reference_evidence": "PR #5: 05 May floodplain before obvious change; 07 May plume resembling smoke; by 10 May locally darkened but clouds and shadows prevented full comparison. Dates above are observations, not verified event bounds. Seasonal product ends 15 May and is only a provisional spatial proxy; no exact date per pixel.",
+  "unburned_evidence": "Manual visual interpretation of fixed RGB and SWIR/NIR/red patches before inspecting each patch's prediction. Four homogeneous green-up windows only, no obvious new dark scar and no overlap with seasonal outline; not random or field-verified, likely easier than other background. Probable false alarm cases A/B were selected by predicted flags and are intentionally excluded from metric labels.",
+  "validity_definition": "1=both dates SCL 4 or 5 and all required bands finite; NoData excluded; background outside the reference and the four reviewed ROIs remains unlabelled.",
+  "frozen_parameters": {
+    "method": "fixed_external_dNBR_threshold",
+    "threshold": 0.1,
+    "scale": 1,
+    "offset": 0,
+    "fit_performed": false,
+    "tuning_performed": false,
+    "input_preparation_commit": "f0877fe427aaa4ca25377ac85e24ff3e4cbfd0ef",
+    "model_commit": "4817065b8e721b78ec25b8593f44a3b9a6e0b21d"
+  }
+}

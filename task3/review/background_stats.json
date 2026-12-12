@@ -1,0 +1,74 @@
+[
+  {
+    "roi_id": "B01",
+    "label": "visually_supported_unburned",
+    "bounds_0based_half_open_rc": [
+      125,
+      135,
+      136,
+      146
+    ],
+    "center_lonlat": [
+      130.174097,
+      49.5015003
+    ],
+    "evidence": "Полог хорошо прослеживается на двух датах; ко второй дате однородное озеленение без локального потемнения.",
+    "valid_pixels": 121,
+    "predicted_positive_pixels": 0,
+    "median_dnbr": -0.69687
+  },
+  {
+    "roi_id": "B02",
+    "label": "visually_supported_unburned",
+    "bounds_0based_half_open_rc": [
+      119,
+      369,
+      130,
+      380
+    ],
+    "center_lonlat": [
+      130.2387455,
+      49.5019055
+    ],
+    "evidence": "Однородный участок полога к востоку от N–S просеки, вдали от границы: во втором кадре озеленение, не локальный тёмный шрам.",
+    "valid_pixels": 121,
+    "predicted_positive_pixels": 0,
+    "median_dnbr": -0.64295
+  },
+  {
+    "roi_id": "B03",
+    "label": "visually_supported_unburned",
+    "bounds_0based_half_open_rc": [
+      240,
+      150,
+      251,
+      161
+    ],
+    "center_lonlat": [
+      130.177743,
+      49.4807744
+    ],
+    "evidence": "Восточная сторона постоянной линейной просеки; зелёное покрытие второго кадра и нет локального потемнения.",
+    "valid_pixels": 121,
+    "predicted_positive_pixels": 0,
+    "median_dnbr": -0.60755
+  },
+  {
+    "roi_id": "B04",
+    "label": "visually_supported_unburned",
+    "bounds_0based_half_open_rc": [
+      475,
+      130,
+      486,
+      141
+    ],
+    "center_lonlat": [
+      130.1712142,
+      49.4385633
+    ],
+    "evidence": "Сохраняется дробная структура растительности; второй кадр показывает связное озеленение без нового тёмного шрама.",
+    "valid_pixels": 121,
+    "predicted_positive_pixels": 0,
+    "median_dnbr": -0.46031
+  }
+]

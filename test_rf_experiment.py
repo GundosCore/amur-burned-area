@@ -83,6 +83,23 @@ class SplitTest(unittest.TestCase):
         self.assertEqual({split_of(f"GP2020-{i}") for i in range(30)}, {"train", "validation"})
 
 
+class ValidationExampleTest(unittest.TestCase):
+    def test_only_rf_false_alarms_on_visible_background(self):
+        from validation_examples import select_point
+        x = np.zeros((3, len(FEATURES)))
+        x[1, FEATURES.index("dNBR")] = 0.2
+        sample = {"y": np.array([1, 0, 0]), "surface": np.full(3, 3), "X": x,
+                  "xy": np.array([[310, 310], [310, 310], [310, 310]])}
+        layers = {"valid": np.ones((31, 31), bool), "far": np.ones((31, 31), bool),
+                  "transform": from_origin(0, 620, 20, 20)}
+        i, region = select_point(sample, np.ones(3), layers)
+        self.assertEqual(i, 2)
+        self.assertEqual(layers["valid"][region].shape, (31, 31))
+        layers["valid"][0, 0] = False
+        with self.assertRaises(ValueError):
+            select_point(sample, np.ones(3), layers)
+
+
 class FeatureTest(unittest.TestCase):
     def test_features_order_and_values(self):
         before = {"B04": [0.05], "B8A": [0.30], "B12": [0.12]}

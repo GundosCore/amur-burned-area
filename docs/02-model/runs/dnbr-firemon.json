@@ -1,18 +1,18 @@
 {
-  "run_id": "51f681075f6f4ad79eb530e54fbe639e",
+  "run_id": "58c13f242c4e40e4b338ead8670e45ac",
   "run_name": "dnbr-firemon-0.1",
   "status": "FINISHED",
   "experiment": "burn-mask-compare",
   "params": {
-    "background": "data\\raw\\reference\\background_visual_rois.geojson",
+    "background": "task3\\review\\background_visual_rois.geojson",
     "data": "data\\processed",
     "dev_pair": "20200417-20200505",
     "event_check": "contrast_before<=0.1, gain>=0.15, valid>=0.7",
     "events_sha256": "e7e63f8d446d",
     "method": "dnbr_threshold",
-    "reference": "data\\raw\\reference\\selected_fire.geojson",
+    "reference": "docs\\01-data\\reference\\selected_fire.geojson",
     "split_rule": "largest_train",
-    "split_sha256": "5f190ec57d8e",
+    "split_sha256": "49bb36a821f0",
     "test_pair": "20200505-20200522",
     "threshold": "0.1"
   },
@@ -36,8 +36,8 @@
     "val_tp": 5418.0
   },
   "tags": {
-    "command": "rf_experiment.py run --data data/processed --reference data/raw/reference/selected_fire.geojson --background data/raw/reference/background_visual_rois.geojson --track",
-    "git_commit": "4817065b8e721b78ec25b8593f44a3b9a6e0b21d",
+    "command": "rf_experiment.py run --reference docs/01-data/reference/selected_fire.geojson --background task3/review/background_visual_rois.geojson --track",
+    "git_commit": "82142d8c63b5b2b99afa8a65913c5238c690345b",
     "limitation": "обучение и подбор на паре 17.04–05.05, проверка на Архаре 05.05–22.05: разные периоды весны; на Архаре ничего не подбиралось, порог вероятности RF 0,5",
     "mask_fingerprint": "d5ca594046b06069b639b696d37e2de398d403839572109331ed123d792008eb",
     "replay_command": "python burn_mask.py predict --before data/processed/before --after data/processed/after --mask data/processed/valid.tif --scale 1 --out data/processed/mask.tif",

@@ -1,10 +1,10 @@
 {
-  "run_id": "0a33b7e3111945ecbcf7882c4cb67b15",
+  "run_id": "b2509fced093431d8e25be2428613161",
   "run_name": "random-forest",
   "status": "FINISHED",
   "experiment": "burn-mask-compare",
   "params": {
-    "background": "data\\raw\\reference\\background_visual_rois.geojson",
+    "background": "task3\\review\\background_visual_rois.geojson",
     "data": "data\\processed",
     "dev_pair": "20200417-20200505",
     "event_check": "contrast_before<=0.1, gain>=0.15, valid>=0.7",
@@ -18,9 +18,9 @@
     "n_jobs": "-1",
     "probability_threshold": "0.5",
     "random_state": "2020",
-    "reference": "data\\raw\\reference\\selected_fire.geojson",
+    "reference": "docs\\01-data\\reference\\selected_fire.geojson",
     "split_rule": "largest_train",
-    "split_sha256": "5f190ec57d8e",
+    "split_sha256": "49bb36a821f0",
     "test_pair": "20200505-20200522",
     "train_negative": "11517",
     "train_positive": "12000"
@@ -66,11 +66,11 @@
     "val_tp": 5857.0
   },
   "tags": {
-    "command": "rf_experiment.py run --data data/processed --reference data/raw/reference/selected_fire.geojson --background data/raw/reference/background_visual_rois.geojson --track",
-    "git_commit": "4817065b8e721b78ec25b8593f44a3b9a6e0b21d",
+    "command": "rf_experiment.py run --reference docs/01-data/reference/selected_fire.geojson --background task3/review/background_visual_rois.geojson --track",
+    "git_commit": "82142d8c63b5b2b99afa8a65913c5238c690345b",
     "limitation": "обучение и подбор на паре 17.04–05.05, проверка на Архаре 05.05–22.05: разные периоды весны; на Архаре ничего не подбиралось, порог вероятности RF 0,5",
     "mask_fingerprint": "d5da645cf67e2fd5ff73501a138bbba3348aae9c626831116aeb406c9b59474e",
-    "replay_command": "python rf_experiment.py replay --run-id 0a33b7e3111945ecbcf7882c4cb67b15",
+    "replay_command": "python rf_experiment.py replay --run-id b2509fced093431d8e25be2428613161",
     "test_event": "AMUR-2020-SHP39429",
     "train_events": "GP2020-143002,GP2020-143929,GP2020-144174,GP2020-16423",
     "validation_events": "GP2020-142900,GP2020-16261"

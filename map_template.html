@@ -54,7 +54,15 @@ input[type=range] { width:100%; margin:8px 0 10px }
 .gray { background:#a7c7df }
 #review { border-top:1px solid #dce3dd; margin-top:14px; padding-top:12px }
 #review button { padding:6px 12px; margin-right:6px }
-#review button[aria-pressed=true] { color:white; background:#174c40 }
+button[aria-pressed=true] { color:white; background:#174c40 }
+#methods:not([hidden]) { display:flex; gap:6px; margin-bottom:13px }
+#comparison { background:white; border:1px solid #dce3dd; border-radius:12px; margin-top:18px }
+#comparison table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+#comparison th, #comparison td { text-align:right; padding:7px; border-bottom:1px solid #e1e7e2 }
+#comparison th:first-child { text-align:left }
+#comparison tr.active { background:#e5f2e9 }
+#comparison p { margin:8px 0 }
+.scroll { overflow-x:auto }
 #detail { margin-top:9px; font-size:14px }
 #boundary { margin:12px 0 0; font-size:14px }
 #boundary[hidden] { display:none }
@@ -90,6 +98,10 @@ footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-s
     <a class="download primary" id="mask" download="burn-mask.tif">Маска GeoTIFF ↓</a>
   </div>
 </header>
+<div id="methods" role="group" aria-label="Метод выделения гари" hidden>
+  <button id="dnbr">dNBR</button>
+  <button id="rf">Random Forest</button>
+</div>
 <div class="layout">
   <div>
     <div class="maps">
@@ -111,7 +123,7 @@ footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-s
       <span>Колесо — масштаб · Перетаскивание — сдвиг · Щелчок — пиксель</span>
     </div>
     <div id="review" hidden>
-      <h2>Вероятные ложные срабатывания</h2>
+      <h2>Вероятные ложные срабатывания dNBR</h2>
       <div id="cases"></div>
       <p id="detail">Выберите точку, чтобы сравнить увеличенные фрагменты. Независимого подтверждения этих ошибок пока нет.</p>
     </div>
@@ -148,6 +160,17 @@ footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-s
     </section>
   </aside>
 </div>
+<section id="comparison" hidden>
+  <h2>Сравнение на общей территории</h2>
+  <p id="coverage"></p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Метод</th><th>Гарь, га</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>Precision</th><th>Recall</th><th>IoU</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </div>
+  <p class="muted" id="limits"></p>
+</section>
 <footer>
   <span id="credit"></span>
   <span id="event"></span>
@@ -165,28 +188,22 @@ set("location", stats.event === "AMUR-2020-SHP39429" ? "Амурская обл�
 set("credit", stats.sensor+" · "+stats.credit);
 set("first", stats.dates[0]);
 set("last", stats.dates[1]);
-set("area", format(stats.burned_ha, 2));
-set("evaluated", format(stats.evaluated_ha, 2)+" га");
-set("method", stats.threshold === null ? "Предварительная оценка" : "Предварительно · dNBR ≥ "+format(stats.threshold, 2));
-set("percent", format(stats.burned_pct_of_evaluated, 2)+" %");
-get("share").style.width = stats.burned_pct_of_evaluated+"%";
-set("burned", format(stats.burned_pixels)+" пикс.");
-set("missing", format(stats.no_estimate_pixels)+" пикс.");
 set("grid", "EPSG:"+stats.epsg+" · 20 м · "+width+" × "+height);
 set("event", stats.event);
-get("report").href = URL.createObjectURL(new Blob([JSON.stringify(stats,null,2)], {type:"application/json"}));
-get("mask").href = "data:image/tiff;base64,"+data.tiff;
-
-const codes = Uint8Array.from(atob(data.codes), c => c.charCodeAt(0));
+const review = data.assessment;
+const comparison = review?.comparison;
+const paired = comparison?.summary.paired;
+const report = comparison ? comparison.summary : stats;
+get("report").href = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)], {type:"application/json"}));
+const decode = source => Uint8Array.from(atob(source.codes), c => c.charCodeAt(0));
+const masks = {dnbr:decode(data), rf:comparison && decode(comparison)};
+const labels = {0:"Фон",1:"Гарь",255:"Нет оценки"};
+let method = "dnbr";
 const layer = document.createElement("canvas");
 layer.width = width;
 layer.height = height;
 const paint = layer.getContext("2d");
 const pixels = paint.createImageData(width,height);
-codes.forEach((value,i) => {
-  if (value) pixels.data.set(value === 1 ? [255,104,41,255] : [167,199,223,255], 4*i);
-});
-paint.putImageData(pixels,0,0);
 const images = [data.before, data.after].map(source => {
   const img = new Image();
   img.src = "data:image/png;base64,"+source;
@@ -195,7 +212,36 @@ const images = [data.before, data.after].map(source => {
 const views = [...document.querySelectorAll("canvas")];
 let zoom=1, left=0, topRow=0, point=null, drag=null;
 const clamp = (value, max) => Math.max(0, Math.min(value, max));
-const review = data.assessment;
+function choose(key) {
+  method=key;
+  const rf=key==="rf";
+  const area=rf ? comparison.summary.full_window.rf : stats;
+  set("area",format(area.burned_ha,2));
+  set("evaluated",format(area.evaluated_ha,2)+" га");
+  set("method",rf ? "Random Forest" : stats.threshold === null ? "Предварительная оценка" :
+      "Предварительно · dNBR ≥ "+format(stats.threshold,2));
+  set("percent",format(area.burned_pct_of_evaluated,2)+" %");
+  get("share").style.width=area.burned_pct_of_evaluated+"%";
+  set("burned",format(area.burned_pixels)+" пикс.");
+  set("missing",format(area.no_estimate_pixels)+" пикс.");
+  get("mask").href="data:image/tiff;base64,"+(rf ? comparison : data).tiff;
+  get("mask").download=rf ? "mask_rf.tif" : "burn-mask.tif";
+  pixels.data.fill(0);
+  masks[key].forEach((value,i)=>{
+    if (value) pixels.data.set(value===1 ? [255,104,41,255] : [167,199,223,255],4*i);
+  });
+  paint.putImageData(pixels,0,0);
+  if (paired) {
+    for (const id of ["dnbr","rf"]) {
+      get(id).setAttribute("aria-pressed",String(key===id));
+      get("row-"+id).classList.toggle("active",key===id);
+    }
+    set("recall",format(100*paired[key].recall,2)+" %");
+    set("iou",format(paired[key].IoU,4));
+    set("support","На общей разметке обоих методов. Фон — "+format(paired.background_pixels)+" пикс.");
+  }
+  if (point) showPoint();
+}
 const boundary = new Path2D();
 if (review) {
   for (const id of ["review","boundary","quality","source"]) get(id).hidden=false;
@@ -219,13 +265,40 @@ if (review) {
       topRow=clamp(row+.5-height/(2*zoom),height-height/zoom);
       select((col+.5-left)*zoom,(row+.5-topRow)*zoom);
       button.setAttribute("aria-pressed","true");
-      set("detail",item.case+" · dNBR "+format(item.dnbr,5)+". "+item.evidence_observation+
+      const verdict=comparison ? " · Random Forest — "+labels[masks.rf[row*width+col]] : "";
+      set("detail",item.case+" · dNBR "+format(item.dnbr,5)+verdict+". "+item.evidence_observation+
           " Возможная причина — "+item.cause_hypothesis.toLowerCase()+
           " Дополнительные даты: "+item.check);
     };
     get("cases").append(button);
   }
 }
+if (paired) {
+  get("methods").hidden=get("comparison").hidden=false;
+  get("report").download="comparison.json";
+  get("report").textContent="Сравнение JSON ↓";
+  set("coverage","Оба метода оценили "+format(paired.common_ha,2)+" га. Классы различаются на "+
+      format(paired.different_pixels)+" пикс. В разметке "+format(paired.burned_reference_pixels)+
+      " пикс. гари и "+format(paired.background_pixels)+" пикс. фона.");
+  set("limits","Верхняя карточка показывает площадь по всему прогнозу выбранного метода. "+
+      "В таблице площадь рассчитана по общим наблюдениям, метрики — только по сезонному контуру и четырём участкам фона. "+
+      "Разбиение данных Random Forest проверяется отдельно.");
+  for (const id of ["dnbr","rf"]) {
+    const m=paired[id];
+    const row=get("results").insertRow();
+    row.id="row-"+id;
+    const name=document.createElement("th");
+    name.scope="row";
+    name.textContent=get(id).textContent;
+    row.append(name);
+    row.insertCell().textContent=format(m.burned_ha,2);
+    for (const field of ["TP","FP","FN","TN","precision","recall","IoU"]) {
+      row.insertCell().textContent=m[field]===null ? "—" : format(m[field],field.length===2 ? 0 : 4);
+    }
+    get(id).onclick=()=>{ choose(id); draw(); };
+  }
+}
+choose("dnbr");
 const hint = get("detail").textContent;
 function clearCase() {
   for (const button of get("cases").children) button.setAttribute("aria-pressed","false");
@@ -299,13 +372,17 @@ function select(x,y) {
   const col = clamp(Math.floor(left+x/zoom),width-1);
   const row = clamp(Math.floor(topRow+y/zoom),height-1);
   point = {x:col,y:row};
-  const label = {0:"Фон",1:"Гарь",255:"Нет оценки"}[codes[row*width+col]];
+  showPoint();
+  draw();
+}
+function showPoint() {
+  const {x:col,y:row}=point;
+  const label = labels[masks[method][row*width+col]];
   const [a,b,c,d,e,f] = stats.transform;
   const east = c+a*(col+.5)+b*(row+.5);
   const north = f+d*(col+.5)+e*(row+.5);
   set("point",label+" · строка "+row+", столбец "+col);
   get("point").append(document.createElement("br"),"E "+format(east)+" м · N "+format(north)+" м");
-  draw();
 }
 for (const canvas of views) {
   function local(event) {

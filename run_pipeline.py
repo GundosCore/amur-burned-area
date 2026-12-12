@@ -1,5 +1,6 @@
 """Подготовка, фиксированный прогноз, оценка и автономная карта Архаринского участка."""
 
+import argparse
 import csv
 import json
 import subprocess
@@ -10,6 +11,7 @@ import rasterio
 
 import build_map
 import burn_mask
+import compare_models
 import prepare_data
 from task3 import evaluator
 
@@ -65,7 +67,12 @@ def assessment(pair, config):
     }
 
 
-def main():
+def main(rf=None):
+    if rf is not None:
+        if not rf.is_file():
+            raise ValueError(f"Файл прогноза Random Forest не найден: {rf}")
+        if rf.resolve() == MASK.resolve() or (MASK.exists() and rf.samefile(MASK)):
+            raise ValueError("Для Random Forest нужен отдельный файл, отличный от mask.tif")
     config_path = Path("task3/amur.config.json").resolve()
     config = evaluator.read_config(config_path)
     params = config["frozen_parameters"]
@@ -83,10 +90,25 @@ def main():
         "--reference", DOCS / "reference/selected_fire.geojson", "--passport", DATA / "pair.json",
         "--extent-mask", DATA / "extent/inside.tif", "--out", REPORTS / "reference-overlap.json",
     ], check=True, stdout=subprocess.DEVNULL)
-    build_map.build(DATA, DATA / "map.html", MASK, assessment=assessment(pair, config))
+    review = assessment(pair, config)
+    build_map.build(DATA, DATA / "map.html", MASK, assessment=review)
     print(f"Гарь по прогнозу: {stats['burned_ha']:.2f} га. Покрытие контура: {metrics['recall']:.2%}")
     print("Карта: data/processed/map.html")
+    if rf is not None:
+        comparison = compare_models.compare(config_path, rf, review)
+        review["comparison"] = comparison
+        build_map.build(DATA, DATA / "comparison.html", MASK, assessment=review)
+        report = REPORTS / "comparison.json"
+        report.write_text(json.dumps(comparison["summary"], ensure_ascii=False,
+                                     indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        print(f"Сравнение: data/processed/comparison.html и {report}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rf", type=Path, help="Дополнительный прогноз Random Forest в GeoTIFF")
+    args = parser.parse_args()
+    try:
+        main(args.rf)
+    except (ValueError, OSError, rasterio.errors.RasterioError) as error:
+        parser.exit(1, f"Ошибка: {error}\n")

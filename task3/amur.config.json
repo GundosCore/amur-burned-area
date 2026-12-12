@@ -14,7 +14,9 @@
     "burned": "Greenpeace seasonal spring 2020 record 39429 zero based (PANGAEA.939429); conditional reference",
     "unburned": "Four fixed 11x11 visually supported unburned green-up ROIs B01-B04"
   },
-  "prediction": "../data/processed/prediction.tif",
+  "prediction": "../data/processed/mask.tif",
+  "prediction_pixels_sha256": "264b8f67b2eacd42974574677f0945d9c4546c600e1860ae76c7303df4f633db",
+  "passport": "../data/processed/pair.json",
   "valid_mask": "../data/processed/valid.tif",
   "burned": "../docs/01-data/reference/selected_fire.geojson",
   "unburned": "review/background_visual_rois.geojson",

@@ -117,6 +117,25 @@ def run(config_path, out):
         raise ValueError("output names collide with input files")
     tp = fp = fn = n = b_tot = u_tot = 0
     with rasterio.open(paths["prediction"]) as pred, rasterio.open(paths["valid_mask"]) as qa:
+        if "passport" in c:
+            pair = json.loads((config_path.parent / c["passport"]).read_text(encoding="utf-8"))
+            if (pair["event_id"] != c["event_id"] or not pred.crs or
+                    pred.crs.to_epsg() != pair["epsg"] or
+                    list(pred.transform)[:6] != pair["affine_row_major"] or
+                    pred.shape != (pair["height"], pair["width"])):
+                raise ValueError("prediction grid or event differs from passport")
+            for phase in ("before", "after"):
+                day = pair["folders"][phase]
+                if (day != c[phase + "_date"].replace("-", "") or
+                        pair["scenes"][day]["stac_id"] != c["ids"][phase]):
+                    raise ValueError("scene differs from evaluation config")
+        if "prediction_pixels_sha256" in c:
+            digest = hashlib.sha256()
+            for row in range(0, pred.height, 256):
+                stripe = Window(0, row, pred.width, min(256, pred.height-row))
+                digest.update(pred.read(1, window=stripe).tobytes())
+            if digest.hexdigest() != c["prediction_pixels_sha256"]:
+                raise ValueError("prediction pixels differ from the frozen experiment")
         if not pred.crs or not pred.crs.is_projected:
             raise ValueError("prediction must be on a projected metric grid; geographic degrees are not area")
         unit, factor = pred.crs.linear_units_factor

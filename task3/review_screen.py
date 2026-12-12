@@ -10,8 +10,8 @@ base = Path(__file__).parent.parent
 proc=base / "data/processed"
 qa=base / "reports" / "task3" / "review-export"
 qa.mkdir(parents=True, exist_ok=True)
-try: FONT=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',14)
-except OSError: FONT=ImageFont.load_default()
+from matplotlib import font_manager
+FONT = ImageFont.truetype(font_manager.findfont("DejaVu Sans"), 14)
 def load(path):
     with rio.open(path) as ds:
         return ds.read(), ds.transform, ds.crs
@@ -69,7 +69,7 @@ dnbr=((nb-sb)/(nb+sb)-(na-sa)/(na+sa))[0]
 if 'overview' in argv:
     panel([p1,p2],['May 05 RGB','May 22 RGB'],grid=50).save(qa/'overview_rgb.png')
     panel([s1,s2],['May 05 SWIR/NIR/red','May 22 SWIR/NIR/red'],grid=50).save(qa/'overview_swir.png')
-pred_file=proc/'prediction.tif'
+pred_file=proc/'mask.tif'
 if pred_file.is_file():
     pred=load(pred_file)[0][0]==1
     e=edge(burn); ee=edge(bounds)

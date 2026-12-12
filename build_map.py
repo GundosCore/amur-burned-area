@@ -65,7 +65,7 @@ def measure(codes: np.ndarray, valid: np.ndarray, pixel_ha: float) -> dict:
     }
 
 
-def render(data: Path, prediction: Path, pair: dict, threshold: float | None) -> str:
+def render(data: Path, prediction: Path, pair: dict, threshold: float | None, assessment=None) -> str:
     dates = [datetime.strptime(pair["folders"][key], "%Y%m%d") for key in ("before", "after")]
     if dates[0] >= dates[1]:
         raise ValueError("Нарушена последовательность дат в паспорте")
@@ -98,20 +98,24 @@ def render(data: Path, prediction: Path, pair: dict, threshold: float | None) ->
         "mask_sha256": hashlib.sha256(tiff).hexdigest(),
         **stats,
     }
-    payload = {"report": report, "before": before, "after": after,
+    if assessment:
+        if assessment["mask_sha256"] != report["mask_sha256"] or assessment["event"] != report["event"]:
+            raise ValueError("Отчёт оценки относится к другому прогнозу")
+        report["evaluation"] = assessment["evaluation"]
+    payload = {"report": report, "before": before, "after": after, "assessment": assessment,
                "codes": encode(codes.tobytes()), "tiff": encode(tiff)}
     template = Path(__file__).with_name("map_template.html").read_text(encoding="utf-8")
     return template.replace("__MAP_DATA__", json.dumps(payload, allow_nan=False).replace("<", "\\u003c"))
 
 
-def build(data: Path, output: Path, prediction: Path | None = None) -> None:
+def build(data: Path, output: Path, prediction: Path | None = None, *, assessment=None) -> None:
     if output.suffix.lower() != ".html":
         raise ValueError("Выходной файл должен иметь расширение .html")
     pair = json.loads((data / "pair.json").read_text(encoding="utf-8-sig"))
     before, after, valid = data / "before", data / "after", data / "valid.tif"
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
-        threshold = None
+        threshold = assessment["threshold"] if assessment else None
         if prediction is None:
             try:
                 import burn_mask
@@ -127,7 +131,7 @@ def build(data: Path, output: Path, prediction: Path | None = None) -> None:
             burn_mask.verify_output(prediction, valid, stats)
         else:
             validate(before, after, valid)
-        html = render(data, prediction, pair, threshold)
+        html = render(data, prediction, pair, threshold, assessment)
         temp = Path(tmp) / "map.html"
         temp.write_text(html, encoding="utf-8")
         temp.replace(output)

@@ -61,6 +61,12 @@ class EvaluationTests(unittest.TestCase):
                                "--out", str(self.p / out)], text=True,
                               capture_output=True, check=False, env=os.environ.copy())
 
+    def test_wrong_prediction_identity(self):
+        self.c["prediction_pixels_sha256"] = "0" * 64
+        result = self.cli()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("prediction pixels differ", result.stderr)
+
     def test_manual_counts(self):
         p, b, use = map(lambda x: np.array(x, dtype=bool),
                         ([1, 0, 1, 1], [1, 1, 0, 0], [1, 1, 1, 0]))

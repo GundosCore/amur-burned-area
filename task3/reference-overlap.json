@@ -35,11 +35,11 @@
     "20200522": "S2B_52UEV_20200522_0_L2A"
   },
   "sha256": {
-    "extent_mask": "f702d444eb3a1a1c383b3daf0e507441cbd6b26e010542abd3ec5a9a5b493c15",
+    "extent_mask": "d4999b6962b04228318c4c1f8046d1a51aa5f4d3280ed36be157cf6e9755876e",
     "passport": "1c5c0396643e4aa8fef1d627bd1155c86bb0dde99f63f5d4a96c120c575bfe8c",
-    "prediction": "b9e3ecf9ea9ea3d695910f978350adae11117ee6b8161bb17c320069fe77339c",
-    "reference": "d94cf7acdf0f4f7ed5408673c79de4bbe54c68f234d0c59ea002df72a3ca73f1",
-    "valid": "63cda67f4dbbbfda711a3f82d02ca8e8e05dd7c1a11e41066228e69c8f17b1c0"
+    "prediction": "015900e1b7111139acd1b13220b95e11b44be1d5f342969d9dec7d0274a05bee",
+    "reference": "f86b9a0a226eac7842759554ed5ccf6ff7325ee5c1476b00a3d06a49eec7c4e6",
+    "valid": "0cff9e25631674bab7c80c3978b6b3dfd9d667045831895221400a46823373ad"
   },
   "software": {
     "numpy": "2.5.5",

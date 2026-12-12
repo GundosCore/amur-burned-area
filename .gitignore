@@ -7,3 +7,5 @@ data/processed/
 mlruns/
 mlartifacts/
 mlflow.db
+mlflow.db-*
+reports/task3/

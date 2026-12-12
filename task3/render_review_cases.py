@@ -69,16 +69,16 @@ for tag,r,c,obs,hyp in case_msgs:
     for v in (p1,p2,s1,s2,p3):
         v=v[sl].copy()
         five.append(v)
-    pans = panel(five, ['05 May RGB','22 May RGB','05 May SWIR/NIR/R','22 May SWIR/NIR/R','22 May / model overlay'],size=s)
-    vals=Image.new("RGB",(pans.width+ctx.width+18,pans.height+72),(20,21,24))
+    pans = panel(five, ['5 мая · RGB','22 мая · RGB','5 мая · SWIR/NIR/R','22 мая · SWIR/NIR/R','22 мая · прогноз'],size=s)
+    vals=Image.new("RGB",(pans.width+ctx.width+18,ctx.height+82),(20,21,24))
     vals.paste(pans,(0,40)); vals.paste(ctx,(pans.width+10,40))
-    try:
-        fv=ImageFont.truetype('DejaVuSans.ttf',16)
-    except OSError:
-        fv=ImageFont.load_default(size=16)
+    from review_screen import FONT
+    fv = FONT.font_variant(size=16)
     ddraw=ImageDraw.Draw(vals)
-    ddraw.text((6,7),f"{tag} | Probable false alarm by image interpretation (not field-verified) | {xy[0]:.7f} E, {xy[1]:.7f} N",fill='white',font=fv)
-    ddraw.text((6,pans.height+45),f"Yellow square: target pixel | color overlay: prediction | cyan: seasonal contour | 31x31 px, nominal 620x620 m | dNBR {d:.5f}",fill='white',font=fv)
+    ddraw.text((6,7),f"{tag}  ·  Вероятное ложное срабатывание  ·  {xy[1]:.7f}° с. ш., {xy[0]:.7f}° в. д.  ·  dNBR {d:.5f}",fill='white',font=fv)
+    ddraw.text((6,pans.height+52),"Жёлтая рамка — пиксель проверки. Оранжевый — прогноз гари. Бирюзовая линия — сезонный контур.",fill='white',font=fv)
+    ddraw.text((6,pans.height+80),"Фрагмент 620 × 620 м. Вывод основан на визуальном сравнении снимков.",fill='white',font=fv)
+    ddraw.text((6,ctx.height+52),"Contains modified Copernicus Sentinel data 2020  ·  Контур © Greenpeace 2020, CC BY-SA 2.0",fill='white',font=fv)
     for i in range(len(five)):
         i0=i*(31*s+4)+half*s
         y0=40+32+half*s

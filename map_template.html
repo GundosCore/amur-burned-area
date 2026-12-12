@@ -52,6 +52,13 @@ input[type=checkbox] { width:17px; height:17px }
 input[type=range] { width:100%; margin:8px 0 10px }
 .key { width:12px; height:12px; border-radius:3px; display:inline-block; margin-right:6px; background:#ff6829 }
 .gray { background:#a7c7df }
+#review { border-top:1px solid #dce3dd; margin-top:14px; padding-top:12px }
+#review button { padding:6px 12px; margin-right:6px }
+#review button[aria-pressed=true] { color:white; background:#174c40 }
+#detail { margin-top:9px; font-size:14px }
+#boundary { margin:12px 0 0; font-size:14px }
+#boundary[hidden] { display:none }
+#reference { accent-color:#287385 }
 #point { min-height:47px; font-variant-numeric:tabular-nums }
 footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-size:12px; flex-wrap:wrap }
 @media(max-width:980px) {
@@ -103,6 +110,11 @@ footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-s
       <button id="reset">Весь участок</button>
       <span>Колесо — масштаб · Перетаскивание — сдвиг · Щелчок — пиксель</span>
     </div>
+    <div id="review" hidden>
+      <h2>Вероятные ложные срабатывания</h2>
+      <div id="cases"></div>
+      <p id="detail">Выберите точку, чтобы сравнить увеличенные фрагменты. Независимого подтверждения этих ошибок пока нет.</p>
+    </div>
   </div>
   <aside>
     <section class="summary">
@@ -121,6 +133,13 @@ footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-s
       <div class="row"><span><i class="key"></i>Гарь</span><span id="burned"></span></div>
       <div class="row"><span><i class="key gray"></i>Нет оценки</span><span id="missing"></span></div>
       <div class="row muted">Фон показан цветами снимка</div>
+      <label id="boundary" hidden><input type="checkbox" id="reference" checked>Сезонный контур · бирюзовый</label>
+    </section>
+    <section id="quality" hidden>
+      <h2>Сравнение с контуром</h2>
+      <div class="row"><span>Покрытие контура</span><strong id="recall"></strong></div>
+      <div class="row"><span>IoU на разметке</span><strong id="iou"></strong></div>
+      <p class="muted" id="support"></p>
     </section>
     <section>
       <h2>Проверка пикселя</h2>
@@ -132,6 +151,7 @@ footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-s
 <footer>
   <span id="credit"></span>
   <span id="event"></span>
+  <span id="source" hidden>Опорный контур · Участники проекта по картографированию пожаров © Greenpeace 2020, CC BY-SA 2.0</span>
 </footer>
 </main>
 <script>
@@ -175,6 +195,42 @@ const images = [data.before, data.after].map(source => {
 const views = [...document.querySelectorAll("canvas")];
 let zoom=1, left=0, topRow=0, point=null, drag=null;
 const clamp = (value, max) => Math.max(0, Math.min(value, max));
+const review = data.assessment;
+const boundary = new Path2D();
+if (review) {
+  for (const id of ["review","boundary","quality","source"]) get(id).hidden=false;
+  for (const ring of review.rings) {
+    boundary.moveTo(...ring[0]);
+    for (const xy of ring.slice(1)) boundary.lineTo(...xy);
+    boundary.closePath();
+  }
+  const {conditional_metrics: metrics, support, overlap} = review.evaluation;
+  set("recall",format(100*metrics.recall,2)+" %");
+  set("iou",format(metrics.IoU,4));
+  set("support","Размечено "+support.unburned_reference_pixels+" пикселя фона. За контуром "+
+      format(overlap.predicted_burn_pixels_outside_reference_unknown)+" пикселей прогноза требуют проверки.");
+  for (const item of review.cases) {
+    const button=document.createElement("button");
+    button.textContent="Точка "+item.case;
+    button.onclick=()=>{
+      const [row,col]=item.pixel_rc0;
+      zoom=8;
+      left=clamp(col+.5-width/(2*zoom),width-width/zoom);
+      topRow=clamp(row+.5-height/(2*zoom),height-height/zoom);
+      select((col+.5-left)*zoom,(row+.5-topRow)*zoom);
+      button.setAttribute("aria-pressed","true");
+      set("detail",item.case+" · dNBR "+format(item.dnbr,5)+". "+item.evidence_observation+
+          " Возможная причина — "+item.cause_hypothesis.toLowerCase()+
+          " Дополнительные даты: "+item.check);
+    };
+    get("cases").append(button);
+  }
+}
+const hint = get("detail").textContent;
+function clearCase() {
+  for (const button of get("cases").children) button.setAttribute("aria-pressed","false");
+  set("detail",hint);
+}
 function draw() {
   left = clamp(left,width-width/zoom);
   topRow = clamp(topRow,height-height/zoom);
@@ -194,6 +250,27 @@ function draw() {
       ctx.globalAlpha = opacity/100;
       ctx.drawImage(layer,0,0);
       ctx.globalAlpha = 1;
+    }
+    if (review && get("reference").checked) {
+      ctx.strokeStyle="#65ffff";
+      ctx.lineWidth=1.6/zoom;
+      ctx.stroke(boundary);
+    }
+    if (review && index && zoom === 1) {
+      for (const item of review.cases) {
+        const [row,col]=item.pixel_rc0;
+        ctx.fillStyle="#132f2b";
+        ctx.beginPath();
+        ctx.arc(col+.5,row+.5,11,0,Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle="white";
+        ctx.lineWidth=1.4;
+        ctx.stroke();
+        ctx.fillStyle="white";
+        ctx.font="bold 14px sans-serif";
+        ctx.textAlign="center";
+        ctx.fillText(item.case,col+.5,row+5);
+      }
     }
     if (point) {
       ctx.beginPath();
@@ -218,6 +295,7 @@ function changeZoom(factor,x=width/2,y=height/2) {
   draw();
 }
 function select(x,y) {
+  clearCase();
   const col = clamp(Math.floor(left+x/zoom),width-1);
   const row = clamp(Math.floor(topRow+y/zoom),height-1);
   point = {x:col,y:row};
@@ -254,7 +332,13 @@ for (const canvas of views) {
     }
   };
   canvas.onpointerup = event => {
-    if (drag && !drag.moved) select(...local(event));
+    if (drag && !drag.moved) {
+      const [x,y] = local(event);
+      const marker = review && zoom === 1 && canvas === views[1] ?
+        review.cases.findIndex(({pixel_rc0:[r,c]}) => Math.hypot(x-c-.5,y-r-.5)<=11) : -1;
+      if (marker >= 0) get("cases").children[marker].click();
+      else select(x,y);
+    }
     drag = null;
   };
   canvas.onpointercancel = () => drag=null;
@@ -262,12 +346,14 @@ for (const canvas of views) {
 get("plus").onclick = () => changeZoom(2);
 get("minus").onclick = () => changeZoom(.5);
 get("reset").onclick = () => {
+  clearCase();
   zoom = 1;
   point = null;
   set("point","Выберите точку на любом снимке для сравнения двух дат.");
   draw();
 };
 get("overlay").onchange = draw;
+get("reference").onchange = draw;
 get("opacity").oninput = draw;
 Promise.all(images.map(img => img.decode())).then(() => {
   draw();

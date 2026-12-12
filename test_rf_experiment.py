@@ -46,6 +46,22 @@ class EventCheckTest(unittest.TestCase):
 
 
 class SplitTest(unittest.TestCase):
+    def test_published_split_and_protection_against_leakage(self):
+        from rf_experiment import TEST_ID, load_events, read_split, validate_split
+        events, _ = load_events()
+        rows = read_split()
+        validate_split(rows, events)
+        test = next(row for row in rows if row["event_id"] == TEST_ID)
+        train = next(row for row in rows if row["split"] == "train")
+        for row, field, invalid in [(test, "split", "train"), (train, "split", "validation"),
+                                    (train, "before_date", "20200505"),
+                                    (train, "window_utm", test["window_utm"])]:
+            changed = [{**entry, field: invalid} if entry is row else entry for entry in rows]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                validate_split(changed, events)
+        with self.assertRaises(ValueError):
+            validate_split(rows + [train], events)
+
     def test_overlapping_windows_share_group(self):
         groups = group_windows({"A": (0, 0, 10, 10), "B": (5, 5, 15, 15), "C": (20, 20, 30, 30),
                                 "D": (14, 14, 21, 21)})

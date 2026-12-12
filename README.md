@@ -198,18 +198,22 @@ python -m venv .venv
 
 **Ограничения.** Модель обучена на паре 17 апреля – 5 мая, а проверяется на паре 5–22 мая: фенология и освещённость различаются. Train — одна группа соседних пожаров, validation — два события, поэтому оценка на validation неустойчива. Метки взяты из сезонного контура, а фон не проверен на местности. Снимок 17 апреля (S2A, орбита R003) покрывает тайл не полностью: часть событий отбракована из-за отсутствия данных.
 
-### Повторение
+### Повторное обучение и карта
+
+После установки зависимостей из корня проекта можно повторить эксперимент по сохранённому разбиению. Команда `fetch --selected` загружает только 12 окон для шести отобранных событий.
 
 ```powershell
-.\.venv\Scripts\python.exe rf_experiment.py select-events --layer <путь к burned_area_2020_topology.shp>
-.\.venv\Scripts\python.exe rf_experiment.py fetch
-.\.venv\Scripts\python.exe rf_experiment.py check-events
+.\.venv\Scripts\python.exe run_pipeline.py
+.\.venv\Scripts\python.exe rf_experiment.py fetch --selected
 .\.venv\Scripts\python.exe rf_experiment.py run --reference docs/01-data/reference/selected_fire.geojson --background task3/review/background_visual_rois.geojson --track
-.\.venv\Scripts\python.exe rf_experiment.py replay --run-id <run_id random-forest>
-.\.venv\Scripts\python.exe -m unittest -v test_rf_experiment
+.\.venv\Scripts\python.exe run_pipeline.py --rf data/processed/mask_rf.tif
 ```
 
-`select-events` нужен только для пересборки списка, сам список уже в репозитории. `fetch` скачивает окна 3 дат × 40 событий (около 100 МБ) в `data/raw/dev/`. `run` пишет `data/processed/mask.tif` и `data/processed/mask_rf.tif` (коды 0/1/255, сетка `valid.tif`), [comparison.json](docs/02-model/comparison.json) и два запуска MLflow в эксперимент `burn-mask-compare`: параметры, метрики validation и Архары, модель RF, разбиение и маски. Карточки запусков без MLflow: [dnbr-firemon.json](docs/02-model/runs/dnbr-firemon.json), [random-forest.json](docs/02-model/runs/random-forest.json). Модель хранится в MLflow как `runs:/<run_id>/model`. `replay` загружает её, строит маску заново и сверяет отпечаток.
+Команда `run` проверяет даты, границы окон, состав групп и отступ от Архары. Она создаёт обе маски, локальный отчёт `reports/task3/rf-experiment.json` и два запуска MLflow в эксперименте `burn-mask-compare`. Для повтора с сохранённой моделью выполните `python rf_experiment.py replay --run-id <ID>`, подставив значение `mlflow_runs.random_forest` из локального отчёта. Нужны база MLflow и файлы модели этого запуска.
+
+Для проверки отбора всех 40 кандидатов выполните `python rf_experiment.py fetch`, затем `python rf_experiment.py check-events`. Повторный отбор заменяет `split.csv`. Исходный перечень контуров уже есть в репозитории. Для его пересборки из исходного слоя служит `python rf_experiment.py select-events --layer <путь_к_shp>`.
+
+[Отчёт эксперимента](docs/02-model/comparison.json) · [Карточка dNBR](docs/02-model/runs/dnbr-firemon.json) · [Карточка Random Forest](docs/02-model/runs/random-forest.json).
 
 ## Команда проекта
 

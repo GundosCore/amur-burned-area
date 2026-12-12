@@ -1,6 +1,6 @@
 """Второй эксперимент: Random Forest против порога dNBR на одинаковой области оценки.
 
-События разработки — другие гари Greenpeace на том же тайле 52UEV (снимки 5 и 22 мая 2020).
+События разработки — другие гари Greenpeace на тайле 52UEV (17 апреля и 5 мая 2020).
 Архаринский пожар — только контроль (test): на нём ничего не обучается и не подбирается.
 
     select-events  кандидаты из слоя Greenpeace, окна не ближе 5 км от контрольного участка
@@ -35,7 +35,7 @@ from burn_mask import (BACKGROUND, BURNED, DEFAULT_THRESHOLD, NO_ESTIMATE, REPO,
 DOCS = REPO / "docs/02-model"
 EVENTS = DOCS / "dev_events.geojson"
 SPLIT = DOCS / "split.csv"
-COMPARISON = DOCS / "comparison.json"
+COMPARISON = REPO / "reports/task3/rf-experiment.json"
 CACHE = REPO / "data/raw/dev"
 QUICKLOOKS = REPO / "data/processed/dev_quicklooks"
 COGS = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/U/EV/2020"
@@ -47,7 +47,7 @@ DATES = {
     "20200522": f"{COGS}/5/S2B_52UEV_20200522_0_L2A",
 }
 TEST_PAIR = ("20200505", "20200522")   # Архара — только итоговая проверка
-DEV_PAIR = ("20200417", "20200505")    # события разработки (согласовано со Станиславом 13.12.2026)
+DEV_PAIR = ("20200417", "20200505")
 # Порядок проверки события: сначала пара контроля (результат отбраковки сохраняется в split.csv),
 # затем пара разработки. Событие идёт в обучение только с DEV_PAIR.
 PAIRS = (TEST_PAIR, DEV_PAIR)
@@ -270,13 +270,19 @@ def fetch_event(event_id: str, date: str, window: list, path: Path) -> str:
     return f"{event_id} {date}: загружено {w}×{h}"
 
 
-def fetch(events_path: Path = EVENTS, cache: Path = CACHE, workers: int = 8) -> None:
+def fetch(events_path: Path = EVENTS, cache: Path = CACHE, workers: int = 8,
+          selected_only: bool = False) -> None:
     """Окна событий параллельно в отдельных процессах (потоки rasterio с opener ненадёжны)."""
     from concurrent.futures import ProcessPoolExecutor, as_completed
     events, _ = load_events(events_path)
+    if selected_only:
+        rows = read_split()
+        validate_split(rows, events)
+        selected = {row["event_id"] for row in rows if row["split"] in ("train", "validation")}
+        events = [event for event in events if event["properties"]["event_id"] in selected]
     todo = [(e["properties"]["event_id"], date, e["properties"]["window_utm"],
              cache_path(cache, e["properties"]["event_id"], date))
-            for e in events for date in DATES]
+            for e in events for date in (DEV_PAIR if selected_only else DATES)]
     todo = [job for job in todo if not job[3].is_file()]
     print(f"Событий: {len(events)}, загрузить: {len(todo)}")
     with ProcessPoolExecutor(workers) as pool:
@@ -293,6 +299,8 @@ def event_layers(event: dict, contours: list, pair=TEST_PAIR, cache: Path = CACH
     data = {}
     for side, date in zip(SIDES, pair):
         with np.load(cache_path(cache, props["event_id"], date)) as stored:
+            if not np.array_equal(stored["window"], props["window_utm"]):
+                raise ValueError(f"{props['event_id']} {date}: границы окна в кэше изменились")
             data["window"] = stored["window"]
             data.update({f"{side}_{key}": stored[key] for key in ("B04", "B8A", "B12", "SCL")})
     left, bottom, right, top = data["window"]
@@ -362,7 +370,7 @@ def split_of(group_id: str) -> str:
 
 # Правило разбиения групп: "hash" — по хэшу ID группы; "largest_train" — группа с наибольшей
 # площадью контуров в train, остальные в validation. Выбирается до обучения, по размерам, не по метрикам.
-SPLIT_RULE = "largest_train"   # предложено Станиславу 13.12.2026 до обучения
+SPLIT_RULE = "largest_train"
 
 
 def assign_splits(groups: dict, areas: dict, rule: str = SPLIT_RULE) -> dict:
@@ -453,6 +461,38 @@ def read_split(path: Path = SPLIT) -> list[dict]:
         return list(csv.DictReader(file))
 
 
+def validate_split(rows, events):
+    """Сверить состав выборок с геометрией событий до чтения снимков."""
+    catalog = {e["properties"]["event_id"]: e["properties"] for e in events}
+    by_id = {row["event_id"]: row for row in rows}
+    if len(by_id) != len(rows) or set(by_id) != set(catalog) | {TEST_ID} or TEST_ID in catalog:
+        raise ValueError("Состав событий в разбиении не совпадает с каталогом")
+    selected = {}
+    for key, row in by_id.items():
+        window = tuple(map(int, row["window_utm"].split()))
+        dates = row["before_date"], row["after_date"]
+        if key == TEST_ID:
+            if row["split"] != "test" or window != TEST_WINDOW_UTM or dates != TEST_PAIR:
+                raise ValueError("Архара должна оставаться контрольным участком 5–22 мая")
+            continue
+        if window != tuple(catalog[key]["window_utm"]) or boxes_overlap(window, TEST_WINDOW_UTM, EXCLUSION_M):
+            raise ValueError(f"{key}: проверьте границы окна и отступ от Архары")
+        if row["split"] == "excluded":
+            continue
+        if row["split"] not in ("train", "validation") or dates != DEV_PAIR or row["check"] != "прошло":
+            raise ValueError(f"{key}: неверная выборка, статус или даты")
+        selected[key] = window
+    groups = group_windows(selected)
+    if len(groups) < 2:
+        raise ValueError("Нужны раздельные группы для обучения и валидации")
+    splits = assign_splits(groups, {key: float(catalog[key]["area_ha"]) for key in selected})
+    for group, members in groups.items():
+        for key in members:
+            row = by_id[key]
+            if (row["group"], row["split"], row["split_rule"]) != (group, splits[group], SPLIT_RULE):
+                raise ValueError(f"{key}: нарушено правило разбиения целыми группами")
+
+
 # --- выборка, обучение, оценка ----------------------------------------------------
 
 def sample_event(event: dict, contours: list, pair=TEST_PAIR, cache: Path = CACHE) -> dict:
@@ -486,6 +526,7 @@ def sample_event(event: dict, contours: list, pair=TEST_PAIR, cache: Path = CACH
 
 def build_samples(split_rows: list[dict], events_path: Path = EVENTS, cache: Path = CACHE) -> dict:
     events, contours = load_events(events_path)
+    validate_split(split_rows, events)
     by_id = {e["properties"]["event_id"]: e for e in events}
     result = {}
     for split in ("train", "validation"):
@@ -635,6 +676,7 @@ def run(data: Path, reference: Path, background: Path | None, db: Path, track: b
                                           "fingerprint": mask_fingerprint(out_rf), **stats_rf}}}
     if track:
         report["mlflow_runs"] = log_runs(db, report, model, out_dnbr, out_rf, data, reference, background)
+    COMPARISON.parent.mkdir(parents=True, exist_ok=True)
     COMPARISON.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
 
@@ -705,7 +747,8 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     select = commands.add_parser("select-events")
     select.add_argument("--layer", required=True, type=Path, help="burned_area_2020_topology.shp")
-    commands.add_parser("fetch")
+    download = commands.add_parser("fetch")
+    download.add_argument("--selected", action="store_true", help="Только пара разработки для train и validation")
     commands.add_parser("check-events")
     go = commands.add_parser("run")
     go.add_argument("--data", type=Path, default=Path("data/processed"))
@@ -725,7 +768,7 @@ def main() -> None:
             print(f"Кандидатов: {len(events)} из {collection['selection']['candidates_total']}; "
                   f"соседних контуров: {len(collection['features']) - len(events)} → {EVENTS}")
         elif args.command == "fetch":
-            fetch()
+            fetch(selected_only=args.selected)
         elif args.command == "check-events":
             table = check_events()
             for split in ("train", "validation", "excluded"):

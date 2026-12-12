@@ -1,0 +1,7 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","geometry":{"type":"Point","coordinates":[130.2651494,49.4438704]},"properties":{"id":"A","status":"probable_fp"}},
+    {"type":"Feature","geometry":{"type":"Point","coordinates":[130.2708241,49.4499250]},"properties":{"id":"B","status":"probable_fp"}}
+  ]
+}

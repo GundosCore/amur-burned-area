@@ -1,0 +1,97 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          130.2651494,
+          49.4438704
+        ]
+      },
+      "properties": {
+        "case": "A",
+        "confidence": "probable_false_positive_visual_not_independently_confirmed",
+        "pixel_rc0": [
+          445,
+          475
+        ],
+        "scene_ids": [
+          "S2B_52UEV_20200505_0_L2A",
+          "S2B_52UEV_20200522_0_L2A"
+        ],
+        "valid": true,
+        "prediction": 1,
+        "in_seasonal_reference": false,
+        "in_optional_extent": false,
+        "B8A_before_after": [
+          0.1881,
+          0.2153
+        ],
+        "B12_before_after": [
+          0.2352,
+          0.3351
+        ],
+        "SCL_before_after": [
+          5,
+          5
+        ],
+        "dnbr": 0.10639,
+        "outside_reference_cluster_8_connected_pixels": 52,
+        "review_window_predicted_pixels": 52,
+        "full_grid_context": "displayed cyan seasonal outline; the crop is not on the outline",
+        "evidence_observation": "Одно и то же поле у диагональной светлой дороги: на обе даты сохраняются границы и полосчатая фактура. В месте прогноза не видно нового пятна угольного потемнения, B8A даже вырос.",
+        "cause_hypothesis": "Изменение влажности/состояния голой почвы или обработка поля; по двум кадрам причина не установлена.",
+        "use_as_metric_label": false,
+        "panel_file": "example_A.png"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          130.2708241,
+          49.449925
+        ]
+      },
+      "properties": {
+        "case": "B",
+        "confidence": "probable_false_positive_visual_not_independently_confirmed",
+        "pixel_rc0": [
+          411,
+          495
+        ],
+        "scene_ids": [
+          "S2B_52UEV_20200505_0_L2A",
+          "S2B_52UEV_20200522_0_L2A"
+        ],
+        "valid": true,
+        "prediction": 1,
+        "in_seasonal_reference": false,
+        "in_optional_extent": false,
+        "B8A_before_after": [
+          0.1822,
+          0.1749
+        ],
+        "B12_before_after": [
+          0.2444,
+          0.292
+        ],
+        "SCL_before_after": [
+          5,
+          5
+        ],
+        "dnbr": 0.105,
+        "outside_reference_cluster_8_connected_pixels": 14,
+        "review_window_predicted_pixels": 14,
+        "full_grid_context": "displayed cyan seasonal outline; the crop is not on the outline",
+        "evidence_observation": "Узкая тревога на неоднородной поверхности у постоянной дуги полевой дороги. До/после заметны те же полосы и границы, без нового общего тёмного пятна; B8A изменился мало.",
+        "cause_hypothesis": "Изменение отражения голого грунта, землепользование или малый сдвиг на контрастной кромке; причина не установлена.",
+        "use_as_metric_label": false,
+        "panel_file": "example_B.png"
+      }
+    }
+  ]
+}

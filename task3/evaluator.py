@@ -31,7 +31,8 @@ def counts(pred, reference, valid):
 
 def metric_dict(tp, fp, fn):
     return dict(TP=tp, FP=fp, FN=fn, precision=ratio(tp, tp + fp),
-                recall=ratio(tp, tp + fn), IoU=ratio(tp, tp + fp + fn))
+                recall=ratio(tp, tp + fn), IoU=ratio(tp, tp + fp + fn),
+                Dice=ratio(2 * tp, 2 * tp + fp + fn))
 
 
 def read_config(path):

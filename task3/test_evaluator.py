@@ -72,9 +72,9 @@ class EvaluationTests(unittest.TestCase):
                         ([1, 0, 1, 1], [1, 1, 0, 0], [1, 1, 1, 0]))
         self.assertEqual(counts(p, b, use), (1, 1, 1))
         self.assertEqual(metric_dict(1, 1, 1), dict(TP=1, FP=1, FN=1,
-            precision=0.5, recall=0.5, IoU=1/3))
+            precision=0.5, recall=0.5, IoU=1/3, Dice=0.5))
         self.assertEqual(metric_dict(0, 0, 0), dict(TP=0, FP=0, FN=0,
-            precision=None, recall=None, IoU=None))
+            precision=None, recall=None, IoU=None, Dice=None))
 
     def test_cli_geotiff_metrics_and_exact_rerun(self):
         for out in ("run1", "run2"):
@@ -84,7 +84,7 @@ class EvaluationTests(unittest.TestCase):
         for name in ("metrics.json", "disagreement.tif"):
             self.assertEqual((a / name).read_bytes(), (b / name).read_bytes())
         report = json.loads((a / "metrics.json").read_text())
-        self.assertEqual(report["metrics"], dict(TP=3, FP=1, FN=1, precision=.75, recall=.75, IoU=.60))
+        self.assertEqual(report["metrics"], dict(TP=3, FP=1, FN=1, precision=.75, recall=.75, IoU=.60, Dice=.75))
         self.assertEqual(report["evaluation"]["pixels"], 6)
         self.assertAlmostEqual(report["evaluation"]["area_ha"], 0.54)
         with rasterio.open(a / "disagreement.tif") as ds:

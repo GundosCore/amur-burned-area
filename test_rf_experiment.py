@@ -25,7 +25,7 @@ def layers(nbr_before_inside, nbr_after_inside, nbr_outside=(0.0, 0.35), valid_i
     valid = np.ones((10, 10), bool)
     if not valid_inside:
         valid[:, :4] = False
-    return {"data": data, "own": own, "far": ~own, "valid": valid}
+    return {"data": data, "own": own, "screening": ~own, "valid": valid}
 
 
 class EventCheckTest(unittest.TestCase):
@@ -46,6 +46,26 @@ class EventCheckTest(unittest.TestCase):
 
 
 class SplitTest(unittest.TestCase):
+    def test_background_requires_full_radius_at_every_edge(self):
+        from rf_experiment import background_masks
+        burns = np.zeros((90, 90), dtype=bool)
+        burns[45, 45] = True
+        local, safe = background_masks(burns)
+        for pixel in ((14, 45), (75, 45), (45, 14), (45, 75)):
+            self.assertTrue(local[pixel])
+            self.assertFalse(safe[pixel])
+        self.assertTrue(safe[15, 45])
+        self.assertTrue(safe[45, 60])  # ровно 300 м до гари
+        self.assertFalse(safe[45, 59])
+
+    def test_window_narrower_than_two_margins_has_no_background(self):
+        from rf_experiment import background_masks
+        burns = np.zeros((30, 80), dtype=bool)
+        burns[15, 10] = True
+        local, safe = background_masks(burns)
+        self.assertTrue(local.any())
+        self.assertFalse(safe.any())
+
     def test_published_split_and_protection_against_leakage(self):
         from rf_experiment import TEST_ID, load_events, read_split, validate_split
         events, _ = load_events()
@@ -115,7 +135,7 @@ class FeatureTest(unittest.TestCase):
 
     def test_scores(self):
         self.assertEqual(scores(np.array([1, 1, 0, 0]), np.array([1, 0, 1, 0])),
-                         {"tp": 1, "fp": 1, "fn": 1, "precision": 0.5, "recall": 0.5, "iou": 0.3333})
+                         {"tp": 1, "fp": 1, "fn": 1, "precision": 0.5, "recall": 0.5, "iou": 0.3333, "dice": 0.5})
         self.assertIsNone(scores(np.array([0]), np.array([0]))["precision"])
 
 

@@ -19,6 +19,15 @@ class PreparationTest(unittest.TestCase):
         )
         self.params = self.pair["raw_dn"]
 
+    def test_aoi_precision_and_round_trip(self):
+        frame = prep.aoi_geometry(self.pair)
+        coords = np.array(frame["coordinates"])
+        np.testing.assert_array_equal(coords, coords.round(9))
+        restored = prep.transform_geom(4326, self.pair["epsg"], frame)
+        expected = prep.rectangle(self.pair["bounds_utm"], 200)
+        np.testing.assert_allclose(restored["coordinates"], expected["coordinates"],
+                                   atol=0.001, rtol=0)
+
     def test_reflectance_and_offset(self):
         dn = np.array([[0, 2500]], dtype="uint16")
         out = prep.reflectance(dn, self.params)

@@ -295,6 +295,20 @@ def fetch(events_path: Path = EVENTS, cache: Path = CACHE, workers: int = 8,
 
 # --- проверка событий и разбиение -------------------------------------------------
 
+def background_masks(any_burn: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Локальный фон для исходного отбора событий и проверяемый фон для выборок."""
+    from scipy.ndimage import distance_transform_edt
+    local = distance_transform_edt(~any_burn) * PIXEL >= NEGATIVE_GAP_M
+    # За границей окна каталог контуров может быть неполным. В выборку
+    # включаем только центры, у которых весь радиус проверки лежит в окне.
+    margin = (NEGATIVE_GAP_M + PIXEL - 1) // PIXEL
+    safe = local.copy()
+    if margin:
+        safe[:margin, :] = safe[-margin:, :] = False
+        safe[:, :margin] = safe[:, -margin:] = False
+    return local, safe
+
+
 def event_layers(event: dict, contours: list, pair=TEST_PAIR, cache: Path = CACHE) -> dict:
     """Пригодность, контур события, кандидаты «не гарь» на сетке окна события для пары дат."""
     props = event["properties"]
@@ -310,15 +324,15 @@ def event_layers(event: dict, contours: list, pair=TEST_PAIR, cache: Path = CACH
     transform = from_origin(left, top, PIXEL, PIXEL)
     own = rasterize([transform_geom("EPSG:4326", f"EPSG:{EPSG}", event["geometry"])],
                     out_shape=shape, transform=transform) == 1
-    from scipy.ndimage import distance_transform_edt
     any_burn = rasterize(contours, out_shape=shape, transform=transform) == 1
-    far = distance_transform_edt(~any_burn) * PIXEL >= NEGATIVE_GAP_M
+    screening, far = background_masks(any_burn)
     valid = np.ones(shape, dtype=bool)
     for side in SIDES:
         valid &= np.isin(data[f"{side}_SCL"], SCL_KEEP)
         for band in ("B04", "B8A", "B12"):
             valid &= np.isfinite(data[f"{side}_{band}"])
-    return {"data": data, "own": own, "far": far, "valid": valid, "transform": transform}
+    return {"data": data, "own": own, "far": far, "screening": screening,
+            "valid": valid, "transform": transform}
 
 
 def human_date(date: str) -> str:
@@ -327,7 +341,8 @@ def human_date(date: str) -> str:
 
 
 def check_event(layers: dict, pair=TEST_PAIR) -> dict:
-    data, own, far, valid = layers["data"], layers["own"], layers["far"], layers["valid"]
+    # Сохраняем зафиксированный до обучения критерий выбора дат и групп.
+    data, own, far, valid = layers["data"], layers["own"], layers["screening"], layers["valid"]
     share = float((own & valid).sum() / max(own.sum(), 1))
     result = {"valid_share": round(share, 4), "positive_px": int((own & valid).sum()),
               "negative_px": int((far & valid).sum())}
@@ -509,6 +524,8 @@ def sample_event(event: dict, contours: list, pair=TEST_PAIR, cache: Path = CACH
     chosen = rng.choice(positive, min(SAMPLES_POSITIVE, positive.size), replace=False)
     picks.append(chosen), labels.append(np.ones(chosen.size, "uint8")), surfaces.append(np.zeros(chosen.size, "uint8"))
     background = np.flatnonzero((layers["far"] & valid).ravel())
+    if not background.size:
+        raise ValueError(f"{event['properties']['event_id']}: нет фона с полным отступом от границ")
     ndvi = nbr(data["after_B8A"].ravel()[background], data["after_B04"].ravel()[background])
     edges = np.quantile(ndvi, [1 / 3, 2 / 3])
     tercile = 1 + np.searchsorted(edges, ndvi, side="right")
@@ -556,7 +573,8 @@ def scores(pred: np.ndarray, truth: np.ndarray) -> dict:
     fn = int(np.sum((pred == 0) & (truth == 1)))
     ratio = lambda num, den: round(num / den, 4) if den else None
     return {"tp": tp, "fp": fp, "fn": fn, "precision": ratio(tp, tp + fp),
-            "recall": ratio(tp, tp + fn), "iou": ratio(tp, tp + fp + fn)}
+            "recall": ratio(tp, tp + fn), "iou": ratio(tp, tp + fp + fn),
+            "dice": ratio(2 * tp, 2 * tp + fp + fn)}
 
 
 def dnbr_rule(X: np.ndarray, threshold=DEFAULT_THRESHOLD) -> np.ndarray:

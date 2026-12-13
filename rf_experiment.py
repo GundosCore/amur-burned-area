@@ -332,7 +332,7 @@ def event_layers(event: dict, contours: list, pair=TEST_PAIR, cache: Path = CACH
         for band in ("B04", "B8A", "B12"):
             valid &= np.isfinite(data[f"{side}_{band}"])
     return {"data": data, "own": own, "far": far, "screening": screening,
-            "valid": valid, "transform": transform}
+            "any_burn": any_burn, "valid": valid, "transform": transform}
 
 
 def human_date(date: str) -> str:

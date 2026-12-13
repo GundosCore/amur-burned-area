@@ -121,6 +121,27 @@ class ValidationExampleTest(unittest.TestCase):
 
 
 class FeatureTest(unittest.TestCase):
+    def test_false_positive_panel_checks_center_and_shows_overlap(self):
+        from unittest.mock import Mock
+        from validation_examples import prediction_panel
+        shape = (31, 31)
+        reference = np.zeros(shape, bool)
+        reference[0, :2] = True
+        data = {f"{side}_{band}": np.ones(shape) for side in ("before", "after")
+                for band in ("B04", "B8A", "B12")}
+        layers = {"data": data, "any_burn": reference}
+        model = Mock()
+        prediction = np.zeros(shape, np.uint8)
+        prediction[15, 15] = prediction[0, 0] = 1
+        model.predict.return_value = prediction.ravel()
+        html = prediction_panel(model, layers, np.s_[:, :])
+        self.assertEqual(html.count("<i "), 961)
+        for color in ("#db571e", "#147f91", "#543773"):
+            self.assertEqual(html.count(color), 1)
+        reference[15, 15] = True
+        with self.assertRaises(ValueError):
+            prediction_panel(model, layers, np.s_[:, :])
+
     def test_features_order_and_values(self):
         before = {"B04": [0.05], "B8A": [0.30], "B12": [0.12]}
         after = {"B04": [0.08], "B8A": [0.14], "B12": [0.20]}

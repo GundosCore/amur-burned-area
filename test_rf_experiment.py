@@ -25,7 +25,7 @@ def layers(nbr_before_inside, nbr_after_inside, nbr_outside=(0.0, 0.35), valid_i
     valid = np.ones((10, 10), bool)
     if not valid_inside:
         valid[:, :4] = False
-    return {"data": data, "own": own, "far": ~own, "valid": valid}
+    return {"data": data, "own": own, "screening": ~own, "valid": valid}
 
 
 class EventCheckTest(unittest.TestCase):
@@ -46,6 +46,26 @@ class EventCheckTest(unittest.TestCase):
 
 
 class SplitTest(unittest.TestCase):
+    def test_background_requires_full_radius_at_every_edge(self):
+        from rf_experiment import background_masks
+        burns = np.zeros((90, 90), dtype=bool)
+        burns[45, 45] = True
+        local, safe = background_masks(burns)
+        for pixel in ((14, 45), (75, 45), (45, 14), (45, 75)):
+            self.assertTrue(local[pixel])
+            self.assertFalse(safe[pixel])
+        self.assertTrue(safe[15, 45])
+        self.assertTrue(safe[45, 60])  # ровно 300 м до гари
+        self.assertFalse(safe[45, 59])
+
+    def test_window_narrower_than_two_margins_has_no_background(self):
+        from rf_experiment import background_masks
+        burns = np.zeros((30, 80), dtype=bool)
+        burns[15, 10] = True
+        local, safe = background_masks(burns)
+        self.assertTrue(local.any())
+        self.assertFalse(safe.any())
+
     def test_published_split_and_protection_against_leakage(self):
         from rf_experiment import TEST_ID, load_events, read_split, validate_split
         events, _ = load_events()
@@ -101,6 +121,27 @@ class ValidationExampleTest(unittest.TestCase):
 
 
 class FeatureTest(unittest.TestCase):
+    def test_false_positive_panel_checks_center_and_shows_overlap(self):
+        from unittest.mock import Mock
+        from validation_examples import prediction_panel
+        shape = (31, 31)
+        reference = np.zeros(shape, bool)
+        reference[0, :2] = True
+        data = {f"{side}_{band}": np.ones(shape) for side in ("before", "after")
+                for band in ("B04", "B8A", "B12")}
+        layers = {"data": data, "any_burn": reference}
+        model = Mock()
+        prediction = np.zeros(shape, np.uint8)
+        prediction[15, 15] = prediction[0, 0] = 1
+        model.predict.return_value = prediction.ravel()
+        html = prediction_panel(model, layers, np.s_[:, :])
+        self.assertEqual(html.count("<i "), 961)
+        for color in ("#db571e", "#147f91", "#543773"):
+            self.assertEqual(html.count(color), 1)
+        reference[15, 15] = True
+        with self.assertRaises(ValueError):
+            prediction_panel(model, layers, np.s_[:, :])
+
     def test_features_order_and_values(self):
         before = {"B04": [0.05], "B8A": [0.30], "B12": [0.12]}
         after = {"B04": [0.08], "B8A": [0.14], "B12": [0.20]}
@@ -115,7 +156,7 @@ class FeatureTest(unittest.TestCase):
 
     def test_scores(self):
         self.assertEqual(scores(np.array([1, 1, 0, 0]), np.array([1, 0, 1, 0])),
-                         {"tp": 1, "fp": 1, "fn": 1, "precision": 0.5, "recall": 0.5, "iou": 0.3333})
+                         {"tp": 1, "fp": 1, "fn": 1, "precision": 0.5, "recall": 0.5, "iou": 0.3333, "dice": 0.5})
         self.assertIsNone(scores(np.array([0]), np.array([0]))["precision"])
 
 

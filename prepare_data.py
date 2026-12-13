@@ -403,6 +403,13 @@ def copy_text(source, target):
     )
 
 
+def aoi_geometry(pair):
+    """Фиксируем точность текстового представления рамки, сохраняя исходную сетку."""
+    frame = transform_geom(pair["epsg"], 4326, rectangle(pair["bounds_utm"], 200))
+    frame["coordinates"] = np.round(frame["coordinates"], 9).tolist()
+    return frame
+
+
 def write_reference(folder, source, geom, pair):
     folder.mkdir(parents=True)
     copy_text(source, folder / "selected_fire.geojson")
@@ -421,8 +428,7 @@ def write_reference(folder, source, geom, pair):
             )
         if not valid_gpkg(path, geom, pair):
             raise ValueError("Ошибка проверки GeoPackage")
-    frame = transform_geom(pair["epsg"], 4326, rectangle(pair["bounds_utm"], 200))
-    save_geojson(folder / "aoi.geojson", frame, "aoi")
+    save_geojson(folder / "aoi.geojson", aoi_geometry(pair), "aoi")
 
 
 def prepare(pair_path, extent=False):

@@ -5,7 +5,7 @@
     "train": {
       "events": 4,
       "positive": 12000,
-      "negative": 11517
+      "negative": 11526
     },
     "validation": {
       "events": 2,
@@ -25,65 +25,67 @@
     {
       "max_depth": 8,
       "min_samples_leaf": 5,
-      "iou": 0.8978
+      "iou": 0.8907
     },
     {
       "max_depth": 8,
       "min_samples_leaf": 50,
-      "iou": 0.8975
+      "iou": 0.8905
     },
     {
       "max_depth": 16,
       "min_samples_leaf": 5,
-      "iou": 0.8944
+      "iou": 0.8894
     },
     {
       "max_depth": 16,
       "min_samples_leaf": 50,
-      "iou": 0.8975
+      "iou": 0.8901
     },
     {
       "max_depth": null,
       "min_samples_leaf": 5,
-      "iou": 0.8948
+      "iou": 0.8892
     },
     {
       "max_depth": null,
       "min_samples_leaf": 50,
-      "iou": 0.8974
+      "iou": 0.8898
     }
   ],
   "validation": {
     "dnbr_firemon": {
       "tp": 5418,
-      "fp": 432,
+      "fp": 495,
       "fn": 582,
-      "precision": 0.9262,
+      "precision": 0.9163,
       "recall": 0.903,
-      "iou": 0.8424
+      "iou": 0.8342,
+      "dice": 0.9096
     },
     "random_forest": {
-      "tp": 5857,
-      "fp": 524,
-      "fn": 143,
-      "precision": 0.9179,
-      "recall": 0.9762,
-      "iou": 0.8978
+      "tp": 5854,
+      "fp": 572,
+      "fn": 146,
+      "precision": 0.911,
+      "recall": 0.9757,
+      "iou": 0.8907,
+      "dice": 0.9422
     },
     "false_positives_by_surface": {
       "низкий NDVI: открытый грунт, сухая трава": {
-        "rf_fp": 85,
-        "dnbr_fp": 90,
+        "rf_fp": 108,
+        "dnbr_fp": 98,
         "pixels": 2000
       },
       "средний NDVI": {
-        "rf_fp": 170,
-        "dnbr_fp": 124,
+        "rf_fp": 156,
+        "dnbr_fp": 127,
         "pixels": 2000
       },
       "высокий NDVI: зеленеющая растительность": {
-        "rf_fp": 269,
-        "dnbr_fp": 218,
+        "rf_fp": 308,
+        "dnbr_fp": 270,
         "pixels": 2000
       }
     }
@@ -97,6 +99,7 @@
       "precision": 1.0,
       "recall": 0.2243,
       "iou": 0.2243,
+      "dice": 0.3664,
       "eval_pixels": 68375,
       "eval_burned_px": 67891,
       "eval_unburned_px": 484,
@@ -104,35 +107,36 @@
       "burned_ha_full_window": 680.84
     },
     "random_forest": {
-      "tp": 29862,
+      "tp": 29666,
       "fp": 0,
-      "fn": 38029,
+      "fn": 38225,
       "precision": 1.0,
-      "recall": 0.4399,
-      "iou": 0.4399,
+      "recall": 0.437,
+      "iou": 0.437,
+      "dice": 0.6082,
       "eval_pixels": 68375,
       "eval_burned_px": 67891,
       "eval_unburned_px": 484,
-      "burned_px_full_window": 31656,
-      "burned_ha_full_window": 1266.24
+      "burned_px_full_window": 31500,
+      "burned_ha_full_window": 1260.0
     }
   },
   "feature_importance": {
-    "dB8A": 0.2317,
-    "B8A_after": 0.1984,
-    "dB04": 0.1647,
-    "dNBR": 0.1604,
-    "B04_after": 0.0751,
-    "dB12": 0.0471,
-    "B12_after": 0.031,
-    "NBR_after": 0.0275,
-    "NDVI_after": 0.0177,
-    "NDVI_before": 0.0095,
-    "B8A_before": 0.0089,
-    "dNDVI": 0.0073,
-    "B12_before": 0.007,
-    "B04_before": 0.0068,
-    "NBR_before": 0.0068
+    "dB8A": 0.2339,
+    "B8A_after": 0.2035,
+    "dB04": 0.1606,
+    "dNBR": 0.1503,
+    "B04_after": 0.0793,
+    "dB12": 0.0421,
+    "B12_after": 0.0336,
+    "NBR_after": 0.031,
+    "NDVI_after": 0.018,
+    "NDVI_before": 0.0106,
+    "B8A_before": 0.0085,
+    "dNDVI": 0.0075,
+    "B12_before": 0.0072,
+    "NBR_before": 0.007,
+    "B04_before": 0.0068
   },
   "masks": {
     "dnbr_firemon": {
@@ -141,15 +145,15 @@
     },
     "random_forest": {
       "path": "data/processed/mask_rf.tif",
-      "fingerprint": "d5da645cf67e2fd5ff73501a138bbba3348aae9c626831116aeb406c9b59474e",
+      "fingerprint": "d3daf42acf8872956e412121f915824991cfaba83de84cf292625b08438dd714",
       "valid_pixels": 313416,
-      "burned_pixels": 31656,
+      "burned_pixels": 31500,
       "no_estimate_pixels": 952,
-      "burned_ha": 1266.24
+      "burned_ha": 1260.0
     }
   },
   "mlflow_runs": {
-    "dnbr_firemon": "58c13f242c4e40e4b338ead8670e45ac",
-    "random_forest": "b2509fced093431d8e25be2428613161"
+    "dnbr_firemon": "18235789097a47bc822d1d9dbcf7853a",
+    "random_forest": "ac1fc2ebdb004797b8910b844ecfad32"
   }
 }

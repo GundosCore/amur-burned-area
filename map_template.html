@@ -165,7 +165,7 @@ footer { margin-top:15px; border-top:1px solid #d4dfd8; padding-top:14px; font-s
   <p id="coverage"></p>
   <div class="scroll">
     <table>
-      <thead><tr><th>Метод</th><th>Гарь, га</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>Precision</th><th>Recall</th><th>IoU</th></tr></thead>
+      <thead><tr><th>Метод</th><th>Гарь, га</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>Precision</th><th>Recall</th><th>IoU</th><th>Dice</th></tr></thead>
       <tbody id="results"></tbody>
     </table>
   </div>
@@ -292,7 +292,7 @@ if (paired) {
     name.textContent=get(id).textContent;
     row.append(name);
     row.insertCell().textContent=format(m.burned_ha,2);
-    for (const field of ["TP","FP","FN","TN","precision","recall","IoU"]) {
+    for (const field of ["TP","FP","FN","TN","precision","recall","IoU","Dice"]) {
       row.insertCell().textContent=m[field]===null ? "—" : format(m[field],field.length===2 ? 0 : 4);
     }
     get(id).onclick=()=>{ choose(id); draw(); };

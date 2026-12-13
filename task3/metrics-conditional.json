@@ -78,6 +78,7 @@
   },
   "interpretation": "Counts are relative to curated labels; pixel discrepancies are not verified field examples.",
   "metrics": {
+    "Dice": 0.3663751097850019,
     "FN": 52665,
     "FP": 0,
     "IoU": 0.22427125834057535,

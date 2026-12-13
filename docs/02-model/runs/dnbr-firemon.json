@@ -1,5 +1,5 @@
 {
-  "run_id": "58c13f242c4e40e4b338ead8670e45ac",
+  "run_id": "18235789097a47bc822d1d9dbcf7853a",
   "run_name": "dnbr-firemon-0.1",
   "status": "FINISHED",
   "experiment": "burn-mask-compare",
@@ -19,6 +19,7 @@
   "metrics": {
     "test_burned_ha_full_window": 680.84,
     "test_burned_px_full_window": 17021.0,
+    "test_dice": 0.3664,
     "test_eval_burned_px": 67891.0,
     "test_eval_pixels": 68375.0,
     "test_eval_unburned_px": 484.0,
@@ -28,16 +29,17 @@
     "test_precision": 1.0,
     "test_recall": 0.2243,
     "test_tp": 15226.0,
+    "val_dice": 0.9096,
     "val_fn": 582.0,
-    "val_fp": 432.0,
-    "val_iou": 0.8424,
-    "val_precision": 0.9262,
+    "val_fp": 495.0,
+    "val_iou": 0.8342,
+    "val_precision": 0.9163,
     "val_recall": 0.903,
     "val_tp": 5418.0
   },
   "tags": {
     "command": "rf_experiment.py run --reference docs/01-data/reference/selected_fire.geojson --background task3/review/background_visual_rois.geojson --track",
-    "git_commit": "82142d8c63b5b2b99afa8a65913c5238c690345b",
+    "git_commit": "5aa6df51ce32fb28f7168109b0b4e7f94dbd31f3",
     "limitation": "обучение и подбор на паре 17.04–05.05, проверка на Архаре 05.05–22.05: разные периоды весны; на Архаре ничего не подбиралось, порог вероятности RF 0,5",
     "mask_fingerprint": "d5ca594046b06069b639b696d37e2de398d403839572109331ed123d792008eb",
     "replay_command": "python burn_mask.py predict --before data/processed/before --after data/processed/after --mask data/processed/valid.tif --scale 1 --out data/processed/mask.tif",

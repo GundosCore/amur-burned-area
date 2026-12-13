@@ -1,0 +1,34 @@
+{
+  "event_id": "REPLACE",
+  "train_event_ids": [],
+  "tune_event_ids": [],
+  "before_date": "YYYY-MM-DD",
+  "event_evidence_from": "YYYY-MM-DD",
+  "event_evidence_to": "YYYY-MM-DD",
+  "after_date": "YYYY-MM-DD",
+  "ids": {
+    "before": "REPLACE",
+    "after": "REPLACE",
+    "prediction": "REPLACE",
+    "valid_mask": "REPLACE",
+    "burned": "REPLACE",
+    "unburned": "REPLACE"
+  },
+  "prediction": "pred.tif",
+  "valid_mask": "valid.tif",
+  "burned": "event_burned.geojson",
+  "unburned": "verified_unburned.geojson",
+  "pred_burned_code": 1,
+  "pred_unburned_code": 0,
+  "valid_codes": [
+    1
+  ],
+  "reference_evidence": "REPLACE with observed evidence, contour source/legend and feature IDs; the evidence dates are not exact event boundaries",
+  "unburned_evidence": "REPLACE with independent observations for the unburned polygons",
+  "validity_definition": "REPLACE: 1=usable only if cloud, shadow, snow and uncertain removed",
+  "frozen_parameters": {
+    "method": "REPLACE",
+    "run_id": "REPLACE"
+  }
+}
+

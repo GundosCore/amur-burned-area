@@ -1,0 +1,48 @@
+{
+  "IoU": null,
+  "event_id": "AMUR-2020-SHP39429",
+  "full_window": {
+    "all_predicted_burn_grid_ha": 680.84,
+    "all_predicted_burn_pixels": 17021,
+    "eligible_grid_ha": 12536.64,
+    "eligible_pixels": 313416,
+    "fraction_of_eligible_reference_detected": 0.22427125834057535,
+    "no_burn_prediction_inside_reference_pixels": 52665,
+    "predicted_burn_pixels_inside_reference": 15226,
+    "predicted_burn_pixels_outside_reference_unknown": 1795,
+    "reference_pixels_inside_eligible": 67891
+  },
+  "grid": {
+    "boundary": "pixel center (all_touched=False)",
+    "crs": "EPSG:32652",
+    "pixel_ha": 0.04
+  },
+  "note": "Seasonal outline is a proxy. Outside outline means unknown, not verified negative. This report is not a classified accuracy result.",
+  "passport_bbox": {
+    "all_predicted_burn_grid_ha": 642.84,
+    "all_predicted_burn_pixels": 16071,
+    "eligible_grid_ha": 5085.92,
+    "eligible_pixels": 127148,
+    "fraction_of_eligible_reference_detected": 0.22427125834057535,
+    "no_burn_prediction_inside_reference_pixels": 52665,
+    "predicted_burn_pixels_inside_reference": 15226,
+    "predicted_burn_pixels_outside_reference_unknown": 845,
+    "reference_pixels_inside_eligible": 67891
+  },
+  "precision": null,
+  "scenes": {
+    "20200505": "S2B_52UEV_20200505_0_L2A",
+    "20200522": "S2B_52UEV_20200522_0_L2A"
+  },
+  "sha256": {
+    "extent_mask": "d4999b6962b04228318c4c1f8046d1a51aa5f4d3280ed36be157cf6e9755876e",
+    "passport": "1c5c0396643e4aa8fef1d627bd1155c86bb0dde99f63f5d4a96c120c575bfe8c",
+    "prediction": "015900e1b7111139acd1b13220b95e11b44be1d5f342969d9dec7d0274a05bee",
+    "reference": "f86b9a0a226eac7842759554ed5ccf6ff7325ee5c1476b00a3d06a49eec7c4e6",
+    "valid": "0cff9e25631674bab7c80c3978b6b3dfd9d667045831895221400a46823373ad"
+  },
+  "software": {
+    "numpy": "2.5.5",
+    "rasterio": "1.5.2"
+  }
+}

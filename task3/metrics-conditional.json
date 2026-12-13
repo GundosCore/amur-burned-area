@@ -1,0 +1,108 @@
+{
+  "config": {
+    "after_date": "2020-05-22",
+    "before_date": "2020-05-05",
+    "burned": "../docs/01-data/reference/selected_fire.geojson",
+    "event_evidence_from": "2020-05-07",
+    "event_evidence_to": "2020-05-10",
+    "event_id": "AMUR-2020-SHP39429",
+    "frozen_parameters": {
+      "fit_performed": false,
+      "input_preparation_commit": "f0877fe427aaa4ca25377ac85e24ff3e4cbfd0ef",
+      "method": "fixed_external_dNBR_threshold",
+      "model_commit": "4817065b8e721b78ec25b8593f44a3b9a6e0b21d",
+      "offset": 0,
+      "scale": 1,
+      "threshold": 0.1,
+      "tuning_performed": false
+    },
+    "ids": {
+      "after": "S2B_52UEV_20200522_0_L2A",
+      "before": "S2B_52UEV_20200505_0_L2A",
+      "burned": "Greenpeace seasonal spring 2020 record 39429 zero based (PANGAEA.939429); conditional reference",
+      "prediction": "nikita/dnbr-mask 4817065; fixed dNBR >= 0.1, rerun fingerprint d5ca594046b06069",
+      "unburned": "Four fixed 11x11 visually supported unburned green-up ROIs B01-B04",
+      "valid_mask": "PR #5 f0877fe, 313416/314368 common valid pixels"
+    },
+    "passport": "../data/processed/pair.json",
+    "pred_burned_code": 1,
+    "pred_unburned_code": 0,
+    "prediction": "../data/processed/mask.tif",
+    "prediction_pixels_sha256": "264b8f67b2eacd42974574677f0945d9c4546c600e1860ae76c7303df4f633db",
+    "reference_evidence": "PR #5: 05 May floodplain before obvious change; 07 May plume resembling smoke; by 10 May locally darkened but clouds and shadows prevented full comparison. Dates above are observations, not verified event bounds. Seasonal product ends 15 May and is only a provisional spatial proxy; no exact date per pixel.",
+    "train_event_ids": [],
+    "tune_event_ids": [],
+    "unburned": "review/background_visual_rois.geojson",
+    "unburned_evidence": "Manual visual interpretation of fixed RGB and SWIR/NIR/red patches before inspecting each patch's prediction. Four homogeneous green-up windows only, no obvious new dark scar and no overlap with seasonal outline; not random or field-verified, likely easier than other background. Probable false alarm cases A/B were selected by predicted flags and are intentionally excluded from metric labels.",
+    "valid_codes": [
+      1
+    ],
+    "valid_mask": "../data/processed/valid.tif",
+    "validity_definition": "1=both dates SCL 4 or 5 and all required bands finite; NoData excluded; background outside the reference and the four reviewed ROIs remains unlabelled."
+  },
+  "config_sha256": "ca8a8c1e28bb29922ce3961cb71c929f0c3a3dde54bcba10db6d9dd0ee853f45",
+  "disagreement_codes": {
+    "0": "agreement",
+    "1": "FP candidate",
+    "2": "FN candidate",
+    "255": "not evaluated"
+  },
+  "evaluation": {
+    "area_ha": 2735.0,
+    "burned_reference_pixels": 67891,
+    "excluded_grid_pixels": 245993,
+    "pixels": 68375,
+    "unburned_reference_pixels": 484
+  },
+  "grid": {
+    "affine": [
+      20.0,
+      0.0,
+      582200.0,
+      0.0,
+      -20.0,
+      5486480.0
+    ],
+    "area_method": "projected-grid affine determinant; UTM is not equal-area",
+    "crs": "EPSG:32652",
+    "height": 614,
+    "pixel_area_m2": 400.0,
+    "polygon_boundary": "GDAL rasterize: all_touched=False; pixel-center convention",
+    "width": 512
+  },
+  "input_sha256": {
+    "burned": "f86b9a0a226eac7842759554ed5ccf6ff7325ee5c1476b00a3d06a49eec7c4e6",
+    "prediction": "015900e1b7111139acd1b13220b95e11b44be1d5f342969d9dec7d0274a05bee",
+    "unburned": "57a00a093dd8d571e218198a704fb10b892f97a2dfedb1a99d655ee35278a346",
+    "valid_mask": "0cff9e25631674bab7c80c3978b6b3dfd9d667045831895221400a46823373ad"
+  },
+  "interpretation": "Counts are relative to curated labels; pixel discrepancies are not verified field examples.",
+  "metrics": {
+    "FN": 52665,
+    "FP": 0,
+    "IoU": 0.22427125834057535,
+    "TP": 15226,
+    "precision": 1.0,
+    "recall": 0.22427125834057535
+  },
+  "raster_files": {
+    "prediction": [
+      {
+        "name": "mask.tif",
+        "sha256": "015900e1b7111139acd1b13220b95e11b44be1d5f342969d9dec7d0274a05bee"
+      }
+    ],
+    "valid_mask": [
+      {
+        "name": "valid.tif",
+        "sha256": "0cff9e25631674bab7c80c3978b6b3dfd9d667045831895221400a46823373ad"
+      }
+    ]
+  },
+  "schema_version": "1.0",
+  "software": {
+    "gdal": "3.12.2",
+    "numpy": "2.5.5",
+    "rasterio": "1.5.2"
+  }
+}

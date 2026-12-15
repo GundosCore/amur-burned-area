@@ -29,17 +29,27 @@
 
 **Готовый комплект для Windows.** Извлеките архив целиком, запустите Docker Desktop в режиме Linux-контейнеров и откройте `start.cmd`. Первый запуск собирает образ и требует интернета. С готовым образом повторный запуск работает локально. Для остановки используйте `stop.cmd`. После обновления кода пересоберите образ командой `docker compose up -d --build --wait`.
 
-**Запуск из Git.** В Git находятся указатели DVC. Для восстановления нужен соответствующий архив хранилища `amur-dvc.zip` у владельца проекта. Распакуйте его в корень репозитория так, чтобы получилась папка `.dvc-store/files`. Для Python 3.12 и Docker Compose v2 выполните из корня проекта в PowerShell
+**Запуск из Git.** В Git хранятся указатели DVC. Скачайте у владельца проекта архив `amur-dvc.zip` из закрытой папки Google Диска в стандартную папку загрузок Windows. Google Диск хранит архив, а DVC читает его распакованную копию в `.dvc-store/files`. Для восстановления не нужно давать DVC доступ к аккаунту Google.
+
+Для первого запуска из чистой копии репозитория понадобятся Python 3.12 и Docker Compose v2. Выполните команды в PowerShell из корня проекта. Если архив сохранён в другом месте, измените путь в первой строке.
 
 ```powershell
+$archive = Join-Path $HOME 'Downloads\amur-dvc.zip'
+$expected = (Get-Content 'data/amur-dvc.sha256' -Raw).Trim()
+if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+    throw 'Контрольная сумма архива не совпадает с версией проекта'
+}
+Expand-Archive -LiteralPath $archive -DestinationPath .
 py -3.12 -m venv .venv-dvc
 .\.venv-dvc\Scripts\python.exe -m pip install dvc==3.67.1
-.\.venv-dvc\Scripts\dvc.exe pull
-.\.venv-dvc\Scripts\dvc.exe status -c
+.\.venv-dvc\Scripts\dvc.exe pull -r portable
+.\.venv-dvc\Scripts\dvc.exe status -c -r portable
 docker compose up -d --build --wait
 ```
 
 Переносимое хранилище `portable` содержит два окна спутниковых данных и обученный Random Forest. Для работы интерфейса не нужны MLflow и обучающая выборка. Для повторного **обучения** шесть дополнительных событий загружаются отдельно по инструкции ниже. Приложение рассчитано на одного пользователя, порт открыт только на этом компьютере.
+
+При обновлении данных или модели обновите соответствующие указатели командой `dvc add`, выполните `dvc push -r portable` и упакуйте каталог `.dvc-store` вместе с его именем. Сохраните SHA-256 нового архива в [data/amur-dvc.sha256](data/amur-dvc.sha256) одновременно с указателями. Загрузка архива на Диск выполняется отдельно.
 
 ### Работа с картой
 

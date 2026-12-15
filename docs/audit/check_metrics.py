@@ -40,6 +40,8 @@ def count(value):
 
 
 def text_numbers(cell):
+    if re.search(r"[-−–—]\s*\d", cell):
+        raise ValueError(f"отрицательное значение в таблице: {cell.strip()}")
     return [
         Decimal(token.replace(" ", "").replace(",", "."))
         for token in re.findall(r"\d+(?: \d{3})*(?:,\d+)?", cell)
@@ -54,6 +56,8 @@ def row_value(markdown, label, column):
     ]
     if len(matches) != 1:
         raise ValueError(f"не найдена единственная строка таблицы {label!r}")
+    if column >= len(matches[0]):
+        raise ValueError(f"нет столбца {column} в строке {label!r}")
     return text_numbers(matches[0][column])
 
 
@@ -122,8 +126,10 @@ def audit(data):
         validation = report["validation"][method]
         tp, fp, fn = (count(m[f"val_{key}"]) for key in ("tp", "fp", "fn"))
         checks.check("TP+FN", tp + fn, positive, f"{REPORT}:samples.validation.positive")
-        for key, actual in zip(("tp", "fp", "fn"), (tp, fp, fn)):
+        table_counts = row_value(model_md, "Валидация, TP / FP / FN", column)
+        for key, actual, published in zip(("tp", "fp", "fn"), (tp, fp, fn), table_counts, strict=True):
             checks.check(key.upper(), actual, count(validation[key]), f"{REPORT}:validation.{method}.{key}")
+            checks.check(key.upper(), actual, count(published), str(MODEL_README))
         tn = negative - fp
         checks.structure("FP не может превышать число фоновых пикселей", tn >= 0)
         if "val_tn" in m:

@@ -41,7 +41,7 @@ class ValidateInputsTest(unittest.TestCase):
             self.check_pair()
 
     def test_command(self):
-        args = [sys.executable, str(Path(__file__).with_name("validate_inputs.py")),
+        args = [sys.executable, str(Path(__file__).resolve().parents[2] / "validate_inputs.py"),
                 "--before", str(self.before), "--after", str(self.after), "--mask", str(self.mask)]
         result = subprocess.run(args, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)

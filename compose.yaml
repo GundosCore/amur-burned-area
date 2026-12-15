@@ -1,0 +1,15 @@
+name: amur
+services:
+  analysis:
+    build: .
+    image: amur-analysis:local
+    ports:
+      - "127.0.0.1:8086:8000"
+    volumes:
+      - ./data/demo:/app/data/demo:ro
+      - ./model/artifacts:/app/model/artifacts:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/status')"]
+      interval: 15s
+      timeout: 5s
+      retries: 4

@@ -104,7 +104,7 @@ def render(data: Path, prediction: Path, pair: dict, threshold: float | None, as
         report["evaluation"] = assessment["evaluation"]
     payload = {"report": report, "before": before, "after": after, "assessment": assessment,
                "codes": encode(codes.tobytes()), "tiff": encode(tiff)}
-    template = Path(__file__).with_name("map_template.html").read_text(encoding="utf-8")
+    template = (Path(__file__).parent / "viewer/offline/map_template.html").read_text(encoding="utf-8")
     return template.replace("__MAP_DATA__", json.dumps(payload, allow_nan=False).replace("<", "\\u003c"))
 
 

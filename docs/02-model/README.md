@@ -76,7 +76,7 @@ IoU равен TP / (TP + FP + FN). Коэффициент Dice равен 2 × 
 
 Для проверки отбора всех 40 кандидатов выполните `python rf_experiment.py fetch`, затем `python rf_experiment.py check-events`. Повторный отбор заменяет `split.csv`. Исходный перечень контуров уже есть в репозитории. Для его пересборки из исходного слоя служит `python rf_experiment.py select-events --layer <путь_к_shp>`.
 
-[Отчёт эксперимента](comparison.json) · [Карточка dNBR](runs/dnbr-firemon.json) · [Карточка Random Forest](runs/random-forest.json).
+[Отчёт эксперимента](comparison.json) · [Карточка dNBR](../../test/runs/dnbr-firemon.json) · [Карточка Random Forest](../../test/runs/random-forest.json).
 
 ## Сравнение на общей сетке
 
@@ -126,11 +126,11 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s task3 -v
 ```
 
-[Тесты](../../test_validate_inputs.py) создают временные растры. Они охватывают корректную пару, сдвиг канала, несовпадение систем координат, отсутствие файла и ошибки маски пригодности. В корректном тестовом примере пригодны 2 из 4 пикселей.
+[Тесты](../../test/unit/test_validate_inputs.py) создают временные растры. Они охватывают корректную пару, сдвиг канала, несовпадение систем координат, отсутствие файла и ошибки маски пригодности. В корректном тестовом примере пригодны 2 из 4 пикселей.
 
-[Тесты карты](../../test_build_map.py) проверяют расчёт площади, исключение NoData, совпадение экспортированной маски с исходной и сохранение последней успешной карты при ошибке геопривязки.
+[Тесты карты](../../test/unit/test_build_map.py) проверяют расчёт площади, исключение NoData, совпадение экспортированной маски с исходной и сохранение последней успешной карты при ошибке геопривязки.
 
-[Тесты сравнения](../../test_comparison.py) проверяют несовпадающие области наблюдения, отсутствие фоновых меток, неопределённую precision, контрольные суммы масок и ошибки формата.
+[Тесты сравнения](../../test/unit/test_comparison.py) проверяют несовпадающие области наблюдения, отсутствие фоновых меток, неопределённую precision, контрольные суммы масок и ошибки формата.
 
 ### Запуск на подготовленной паре
 
@@ -158,7 +158,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe burn_mask.py explain --before data/processed/synthetic/before --after data/processed/synthetic/after --mask data/processed/synthetic/valid.tif --row 2 --col 2
 # Повтор прогноза по номеру запуска MLflow
 .\.venv\Scripts\python.exe burn_mask.py replay --run-id <run_id>
-.\.venv\Scripts\python.exe -m unittest -v test_burn_mask
+.\.venv\Scripts\python.exe -m unittest -v test.unit.test_burn_mask
 ```
 
 `predict` после записи заново читает маску и проверяет, что система координат, сетка и размеры совпадают со входом, а в файле есть только коды 0, 1 и 255. С флагом `--track` запуск сохраняется в локальный MLflow (`mlflow.db`, артефакты в `mlartifacts/`): параметры, SHA-256 пяти входных файлов как версия выборки, метрики, конфигурация метода, сама маска, коммит git и команда повтора. `replay` сначала сверяет хэши входов, затем строит маску заново и сравнивает отпечаток геопривязки и значений. Просмотр запусков: `.\.venv\Scripts\mlflow.exe ui --backend-store-uri sqlite:///mlflow.db`.

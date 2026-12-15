@@ -1,0 +1,15 @@
+**
+!api/
+!api/*.py
+!api/requirements.txt
+!model/
+!model/*.py
+!viewer/
+!viewer/package*.json
+!viewer/index.html
+!viewer/tsconfig.json
+!viewer/src/
+!viewer/src/**
+!burn_mask.py
+!rf_experiment.py
+!validate_inputs.py

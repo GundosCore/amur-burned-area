@@ -9,7 +9,7 @@ if errorlevel 1 (
   echo Start Docker Desktop and wait for the engine.
   goto failed
 )
-docker image inspect amur-analysis:local >nul 2>&1
+docker image inspect amur-analysis:map-v2 >nul 2>&1
 if errorlevel 1 (
   docker compose build
   if errorlevel 1 goto failed

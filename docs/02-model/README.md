@@ -76,7 +76,7 @@ IoU равен TP / (TP + FP + FN). Коэффициент Dice равен 2 × 
 
 Для проверки отбора всех 40 кандидатов выполните `python rf_experiment.py fetch`, затем `python rf_experiment.py check-events`. Повторный отбор заменяет `split.csv`. Исходный перечень контуров уже есть в репозитории. Для его пересборки из исходного слоя служит `python rf_experiment.py select-events --layer <путь_к_shp>`.
 
-[Отчёт эксперимента](comparison.json) · [Карточка dNBR](../../test/runs/dnbr-firemon.json) · [Карточка Random Forest](../../test/runs/random-forest.json).
+[Отчёт эксперимента](comparison.json) · [Карточка dNBR](runs/dnbr-firemon.json) · [Карточка Random Forest](runs/random-forest.json).
 
 ## Сравнение на общей сетке
 

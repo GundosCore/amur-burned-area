@@ -4,9 +4,10 @@ import 'leaflet/dist/leaflet.css'
 import type {Data} from './main'
 
 export type Point = {row:number, col:number}
-type Props = {data:Data, layer:string, opacity:number, point:Point|null, select:(p:Point|null)=>void}
+type Props = {data:Data, layer:string, opacity:number, point:Point|null, select:(p:Point|null)=>void,
+  outline:boolean,toggle:(v:boolean)=>void}
 
-export default function Maps({data,layer,opacity,point,select}:Props){
+export default function Maps({data,layer,opacity,point,select,outline,toggle}:Props){
   const left=useRef<HTMLDivElement>(null), right=useRef<HTMLDivElement>(null)
   const maps=useRef<L.Map[]>([]), overlay=useRef<L.ImageOverlay|null>(null)
   const {height:h,width:w,dates}=data.report
@@ -34,7 +35,15 @@ export default function Maps({data,layer,opacity,point,select}:Props){
       pair[1-i].setView(m.getCenter(),m.getZoom(),{animate:false})
       busy=false
     }))
-    const observer=new ResizeObserver(()=>{ pair.forEach(m=>m.invalidateSize());home() })
+    let previousSize=''
+    const observer=new ResizeObserver(([entry])=>{
+      const {width,height}=entry.contentRect
+      if(!width||!height)return
+      const size=width+'x'+height
+      pair.forEach(m=>m.invalidateSize())
+      if(previousSize!==size)home()
+      previousSize=size
+    })
     observer.observe(left.current!)
     return ()=>{observer.disconnect(); pair.forEach(m=>m.remove())}
   },[data])
@@ -45,6 +54,14 @@ export default function Maps({data,layer,opacity,point,select}:Props){
     return ()=>{mask.remove()}
   },[data,layer])
   useEffect(()=>{overlay.current?.setOpacity(opacity/100)},[opacity])
+  useEffect(()=>{
+    const ref=data.reference
+    if(!outline || !ref)return
+    const lines=maps.current.map(m=>L.polyline(ref.lines,{
+      color:'#53fff1',weight:2,opacity:.95,interactive:false,className:'outline'
+    }).addTo(m))
+    return ()=>{lines.forEach(line=>line.remove())}
+  },[data,outline])
   useEffect(()=>{
     if(!point)return
     const markers=maps.current.map(m=>L.circleMarker([h-point.row-.5,point.col+.5],
@@ -63,6 +80,7 @@ export default function Maps({data,layer,opacity,point,select}:Props){
         <button onClick={()=>{home();select(null)}}>Весь участок</button>
       </div>
       {data.demo && <div className="row">
+        <label className="outline-switch"><input type="checkbox" checked={outline} onChange={e=>toggle(e.target.checked)}/> Сезонный контур</label>
         <button onClick={()=>focus(445,475)}>Точка A</button>
         <button onClick={()=>focus(411,495)}>Точка B</button>
       </div>}

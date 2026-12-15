@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import io
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from PIL import Image
 from rasterio.io import MemoryFile
 
 from api.demo import BANDS
+from api.reference import DEMO_SHA, reference_layer
 from model.burn_mask import classify, DEFAULT_THRESHOLD
 from model.rf_experiment import features
 
@@ -53,7 +55,14 @@ def read_scene(raw):
             if not np.isfinite(values).all() or np.any((values < 0) | (values > 1)):
                 raise ValueError("Для пригодных пикселей ожидается отражение в диапазоне 0–1.")
             pixels[:5, pixels[5] == 0] = 0
-            return pixels, (src.crs, t, src.shape), src.tags().get("date")
+            taken = src.tags().get("date")
+            if taken:
+                try:
+                    if date.fromisoformat(taken).isoformat() != taken:
+                        raise ValueError
+                except ValueError as exc:
+                    raise ValueError("Ожидается дата снимка в формате ГГГГ-ММ-ДД.") from exc
+            return pixels, (src.crs, t, src.shape), taken
     except rasterio.errors.RasterioError as exc:
         raise ValueError("Невозможно прочитать GeoTIFF. Проверьте формат файла.") from exc
 
@@ -90,7 +99,7 @@ def result(name, mask, grid):
             "codes": encoded(mask.tobytes()), "tiff": encoded(file)}
 
 
-def analyze(before, after, method="all"):
+def analyze(before, after, method="all", *, demo=False):
     if method not in (*METHODS, "all"):
         raise ValueError("Неизвестный метод.")
     a, grid, first = read_scene(before)
@@ -109,9 +118,9 @@ def analyze(before, after, method="all"):
     if not valid.any():
         raise ValueError("Нет общих пригодных пикселей для расчёта.")
     mask, dnbr = classify(a[3:5], b[3:5], valid, scale=1)
-    outputs = {}
+    predictions = {}
     if method in ("all", "dnbr"):
-        outputs["dnbr"] = result("dnbr", mask, grid)
+        predictions["dnbr"] = mask
     if method in ("all", "rf"):
         mask_rf = np.full(valid.shape, 255, dtype="uint8")
         for start in range(0, height, 128):
@@ -121,7 +130,8 @@ def analyze(before, after, method="all"):
                 x = features(*({k: scene[i, rows][ok] for i, k in
                                 [(0, "B04"), (3, "B8A"), (4, "B12")]} for scene in (a, b)))
                 mask_rf[rows][ok] = forest().predict(x)
-        outputs["rf"] = result("rf", mask_rf, grid)
+        predictions["rf"] = mask_rf
+    outputs = {key: result(key, codes, grid) for key, codes in predictions.items()}
     report = {"crs": str(crs), "width": width, "height": height, "x": t.c, "y": t.f,
               "pixel_m": 20, "dates": [first, last], "valid": int(valid.sum()),
               "excluded": int(valid.size - valid.sum()), "threshold": DEFAULT_THRESHOLD,
@@ -130,5 +140,9 @@ def analyze(before, after, method="all"):
                          for k, item in outputs.items()}}
     if "rf" in outputs:
         report["forest_sha256"] = FOREST_SHA
-    return {"report": report, "before": preview(a), "after": preview(b),
+    reference = None
+    if demo and tuple(report["input_sha256"]) == DEMO_SHA:
+        reference = reference_layer(grid, valid, predictions)
+        report["reference"] = {key: reference[key] for key in ("valid", "hits")}
+    return {"report": report, "before": preview(a), "after": preview(b), "reference": reference,
             "dnbr": encoded(dnbr.astype("<f4").tobytes()), "layers": outputs}

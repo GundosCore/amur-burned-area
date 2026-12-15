@@ -15,6 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 libgo
 COPY api/*.py api/
 COPY model/*.py model/
 COPY burn_mask.py rf_experiment.py validate_inputs.py ./
+COPY test/runs/*.json test/runs/
+COPY docs/ docs/
+COPY task3/review/ task3/review/
 COPY --from=web /web/dist/ viewer/dist/
 USER 10001
 CMD ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

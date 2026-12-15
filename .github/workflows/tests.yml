@@ -32,6 +32,10 @@ jobs:
           persist-credentials: false
       - run: docker compose build
       - run: docker compose up -d --no-build --wait --wait-timeout 90
-      - run: curl -fsS http://127.0.0.1:8086/ && curl -fsS http://127.0.0.1:8086/api/status
+      - run: |
+          curl -fsS http://127.0.0.1:8086/
+          curl -fsS http://127.0.0.1:8086/api/status
+          curl -fsS http://127.0.0.1:8086/api/experiments -o /dev/null
+          curl -fsS http://127.0.0.1:8086/api/evidence/validation.png -o /dev/null
       - if: always()
         run: docker compose down

@@ -1,12 +1,15 @@
 import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import Maps, {type Point} from './Maps'
+import {Comparison, Cases, Runs, type Evidence} from './Evidence'
 import './styles.css'
+import './evidence.css'
 
 type Metrics={name:string, pixels:number,ha:number,sha256:string}
 type Report={crs:string,width:number,height:number,x:number,y:number,valid:number,excluded:number,
   dates:(string|null)[],models:Record<string,Metrics>}
 export type Data={before:string,after:string,report:Report,demo:boolean,dnbr:string,
+  reference:null|{lines:[number,number][][],valid:number,hits:Record<string,number>},
   layers:Record<string,Metrics & {overlay:string,codes:string,tiff:string}>}
 const fmt=(n:number,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})
 const bytes=(s:string)=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
@@ -18,6 +21,7 @@ function save(blob:Blob,name:string){
   setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 function Results({data}:{data:Data}){
+  const [outline,toggle]=useState(true)
   const [layer,setLayer]=useState(Object.keys(data.layers)[0])
   const [opacity,setOpacity]=useState(72)
   const [point,select]=useState<Point|null>(null)
@@ -36,7 +40,7 @@ function Results({data}:{data:Data}){
       <div className="row between"><h2>{data.demo?'Архаринский район':'Загруженные снимки'}</h2>
         <span className="muted">{r.crs} · {r.width} × {r.height} пикс.</span>
       </div>
-      <Maps data={data} layer={layer} opacity={opacity} point={point} select={select}/>
+      <Maps data={data} layer={layer} opacity={opacity} point={point} select={select} outline={outline} toggle={toggle}/>
       <div className="legend row between"><div className="row"><b className="dot"/>Гарь · {current.name}<b className="dot grey"/>Нет оценки</div>
         <label className="row">Маска <input type="range" min="0" max="100" value={opacity} onChange={e=>setOpacity(+e.target.value)}/>{opacity}%</label></div>
       <div className="inspect">{point ? <>
@@ -46,6 +50,10 @@ function Results({data}:{data:Data}){
             <span key={k}> · {r.models[k].name} — <b>{m[pos]?'гарь':'фон'}</b></span>)}</>}
         {example && <p>Вероятная ошибка порога у полевой дороги. На шести датах сохраняется структура поля. Изменение влажности грунта могло повлиять на индекс. Полевой проверки нет.</p>}
       </>:'Нажмите на снимок, чтобы увидеть координаты, изменение индекса и класс пикселя.'}</div>
+      {data.reference && outline && <div className="coverage">
+        <b>{fmt(100*data.reference.hits[layer]/data.reference.valid,2)} %</b> покрытия сезонного контура · {fmt(data.reference.hits[layer])} из {fmt(data.reference.valid)} пригодных пикселей.
+        <p>Период разметки Greenpeace заканчивается 15 мая, за неделю до второго снимка.</p>
+      </div>}
       <div className="row exports">
         <button onClick={()=>save(new Blob([bytes(current.tiff)],{type:'image/tiff'}),'mask_'+layer+'.tif')}>↓ Маска {current.name} · GeoTIFF</button>
         <button onClick={()=>save(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}),'report.json')}>↓ Отчёт JSON</button>
@@ -56,6 +64,9 @@ function Results({data}:{data:Data}){
 }
 
 function App(){
+  const [page,setPage]=useState(0)
+  const [info,setInfo]=useState<Evidence|null>(null)
+  const [archiveError,setArchiveError]=useState(false)
   const [demo,setDemo]=useState(true), [busy,setBusy]=useState(false)
   const [error,setError]=useState(''), [data,setData]=useState<Data|null>(null)
   const [method,setMethod]=useState('all')
@@ -66,11 +77,17 @@ function App(){
       if(!response.headers.get('content-type')?.includes('json'))throw Error('Сервер не ответил. Проверьте запуск приложения.')
       const result=await response.json()
       if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'Проверьте выбранные файлы.')
-      setData({...result,demo:body.get('source')!=='upload'})
+      setData({...result,demo:Boolean(result.reference)})
     } catch(e){setError(e instanceof Error?e.message:'Ошибка анализа')}
     finally{setBusy(false)}
   }
-  useEffect(()=>{void run(new FormData())},[])
+  useEffect(()=>{
+    void run(new FormData())
+    fetch('/api/experiments').then(response=>{
+      if(!response.ok)throw Error()
+      return response.json()
+    }).then(setInfo).catch(()=>setArchiveError(true))
+  },[])
   function reset(){setError('');setData(null)}
   return <>
     <header><div className="wrap row between">
@@ -80,8 +97,12 @@ function App(){
       <span className="local">Локальный режим</span>
     </div></header>
     <main className="wrap">
-      <h1>Выгоревшие территории</h1>
-      <div className="layout">
+      <div className="heading row between">
+        <h1>Выгоревшие территории</h1>
+        <nav aria-label="Разделы">{['Карта','Сравнение','Ошибки','Запуски'].map((name,i)=>
+          <button key={i} aria-pressed={i===page} onClick={()=>setPage(i)}>{name}</button>)}</nav>
+      </div>
+      <div hidden={page!==0}><div className="layout">
         <aside>
           <form className="panel" onSubmit={e=>{e.preventDefault();void run(new FormData(e.currentTarget))}} onChange={reset}>
             <fieldset disabled={busy}>
@@ -115,8 +136,13 @@ function App(){
         </aside>
         {data?<Results data={data}/>:<div className="panel empty" role="status">{busy?<><div className="spinner"/>Обработка снимков и расчёт площади…</>:
           error?<strong role="alert">{error}</strong>:'Выберите снимки и запустите анализ.'}</div>}
-      </div>
-      <footer>Пример содержит обработанные данные Copernicus Sentinel-2 за 2020 год. Загрузки обрабатываются локально.</footer>
+      </div></div>
+      {page!==0 && <div className="archive">
+        <div className="archive-title">Материалы эксперимента · Амурская область · весна 2020</div>
+        {!info?<p role="status">{archiveError?'Не удалось загрузить архив эксперимента. Обновите страницу.':'Чтение архива…'}</p>:
+          page===1?<Comparison info={info}/>:page===2?<Cases info={info}/>:<Runs info={info}/>}
+      </div>}
+      <footer>Снимки · Copernicus Sentinel-2, 2020, с обработкой. Контуры · участники проекта по картографированию пожаров © Greenpeace 2020, CC BY-SA 2.0. Загрузки обрабатываются локально.</footer>
     </main>
   </>
 }

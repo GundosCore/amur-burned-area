@@ -11,7 +11,7 @@ from api.analysis import analyze, FOREST, read_scene
 from api.demo import BANDS, DEMO
 
 
-def scene(nir, *, x=582200, valid=1, names=BANDS):
+def scene(nir, *, x=582200, valid=1, names=BANDS, date=None):
     a = np.full((6, 2, 2), 0.1, dtype="float32")
     a[3] = nir
     a[5] = valid
@@ -21,6 +21,8 @@ def scene(nir, *, x=582200, valid=1, names=BANDS):
                     transform=from_origin(x, 5486480, 20, 20), crs="EPSG:32652") as dst:
             dst.write(a)
             dst.descriptions = names
+            if date:
+                dst.update_tags(date=date)
         return f.read()
 
 
@@ -45,10 +47,27 @@ class AnalysisTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 analyze(scene(.4), after, "dnbr")
 
+    def test_dates(self):
+        for date in ["2020-02-31", "20200505", "май"]:
+            with self.assertRaisesRegex(ValueError, "дата"):
+                read_scene(scene(.4, date=date))
+        with self.assertRaisesRegex(ValueError, "раньше"):
+            analyze(scene(.4, date="2020-05-22"), scene(.1, date="2020-05-05"), "dnbr")
+
+    def test_no_reference_for_different_inputs(self):
+        for demo in (False, True):
+            data = analyze(scene(.4), scene(.1), "dnbr", demo=demo)
+            self.assertIsNone(data["reference"])
+            self.assertNotIn("reference", data["report"])
+
     @unittest.skipUnless(FOREST.exists() and (DEMO / "after.tif").exists(), "Нужны файлы DVC")
     def test_reference(self):
         pair = [(DEMO / f"{side}.tif").read_bytes() for side in ("before", "after")]
-        data = analyze(*pair)
+        data = analyze(*pair, demo=True)
+        self.assertEqual(data["report"]["reference"],
+                         {"valid": 67891, "hits": {"dnbr": 15226, "rf": 29666}})
+        self.assertTrue(data["reference"]["lines"])
+        self.assertIsNone(analyze(*pair, "dnbr")["reference"])
         self.assertEqual(data["report"]["valid"], 313416)
         expected = {
             "dnbr": "264b8f67b2eacd42974574677f0945d9c4546c600e1860ae76c7303df4f633db",

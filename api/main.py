@@ -8,10 +8,32 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.analysis import analyze, FOREST, MAX_SIZE
 from api.demo import DEMO
+from api.reference import evidence, MODEL, RUNS, REVIEW, CHECKS
 
 app = FastAPI(title="Архара • анализ гарей", version="1.0")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 lock = Lock()
+
+FILES = {
+    "comparison.json": MODEL / "comparison.json",
+    "validation.png": MODEL / "validation-preview.png",
+    "dates.csv": REVIEW / "check_dates.csv",
+    **{p.name: p for p in RUNS.values()},
+    **{p.name: p for p in CHECKS.values()},
+    **{f"{key}.png": REVIEW / f"example_{key}.png" for key in ("A", "B")},
+}
+
+
+@app.get("/api/experiments")
+def experiments():
+    return evidence()
+
+
+@app.get("/api/evidence/{name}")
+def evidence_file(name: str):
+    if name not in FILES:
+        raise HTTPException(404, "Материал не найден.")
+    return FileResponse(FILES[name], filename=None if name.endswith(".png") else name)
 
 
 @app.middleware("http")
@@ -51,11 +73,13 @@ def analysis(method: str = Form("all"), source: str = Form("demo"),
             pair = [f.file.read(MAX_SIZE + 1) for f in (before, after)]
         else:
             raise HTTPException(422, "Выберите два снимка или переключитесь на пример.")
-        return analyze(*pair, method)
+        return analyze(*pair, method, demo=source == "demo")
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(503, "Данные или модель отсутствуют. Проверьте комплект DVC.") from exc
+    except RuntimeError as exc:
+        raise HTTPException(503, "Ошибка расчёта. Проверьте версию модели и данные DVC.") from exc
     finally:
         lock.release()
 

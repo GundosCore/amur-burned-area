@@ -44,7 +44,7 @@ class ComparisonTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.path = self.root / "config.json"
         self.rf = self.root / "rf.tif"
-        c = evaluator.read_config(Path(__file__).parent / "task3/amur.config.json")
+        c = evaluator.read_config(Path(__file__).resolve().parents[2] / "task3/amur.config.json")
         for key in ("valid_mask", "prediction", "burned", "unburned"):
             c[key] = key + (".geojson" if key in ("burned", "unburned") else ".tif")
         self.path.write_text(json.dumps(c), encoding="utf-8")

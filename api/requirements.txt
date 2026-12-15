@@ -1,0 +1,9 @@
+numpy==2.5.5
+rasterio==1.5.2
+scikit-learn==1.10.0
+scipy==1.18.1
+skops==0.16.0
+fastapi==0.168.0
+pillow==13.0.0
+python-multipart==0.0.34
+uvicorn==0.56.0

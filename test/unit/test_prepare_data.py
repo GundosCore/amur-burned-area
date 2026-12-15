@@ -13,7 +13,7 @@ import prepare_data as prep
 class PreparationTest(unittest.TestCase):
     def setUp(self):
         self.pair = json.loads(
-            (Path(__file__).parent / "docs/01-data/pair.json").read_text(
+            (Path(__file__).resolve().parents[2] / "docs/01-data/pair.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -78,7 +78,7 @@ class PreparationTest(unittest.TestCase):
             prep.check_pair(self.pair)
 
     def test_shifted_passport_cannot_reuse_the_same_windows(self):
-        source = Path(__file__).resolve().parent / "docs/01-data"
+        source = Path(__file__).resolve().parents[2] / "docs/01-data"
         self.pair["affine_row_major"][2] += 20
         for i in (0, 2):
             self.pair["bounds_utm"][i] += 20
@@ -89,7 +89,7 @@ class PreparationTest(unittest.TestCase):
                 prep.prepare(Path("pair.json"))
 
     def test_reference_checks(self):
-        folder = Path(__file__).resolve().parent / "docs/01-data"
+        folder = Path(__file__).resolve().parents[2] / "docs/01-data"
         digest = json.loads((folder / "pixels.json").read_text(encoding="utf-8"))[
             "geometry"
         ]

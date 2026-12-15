@@ -1,0 +1,43 @@
+{
+  "crs": "EPSG:32652",
+  "width": 512,
+  "height": 614,
+  "x": 582200.0,
+  "y": 5486480.0,
+  "pixel_m": 20,
+  "dates": [
+    "2020-05-05",
+    "2020-05-22"
+  ],
+  "valid": 313416,
+  "excluded": 952,
+  "threshold": 0.1,
+  "input_sha256": [
+    "7c8c1b14046eb9ae41d892e2a160208450460b00239064f546662962053db83a",
+    "2f84abb2a21ce31622490d1340309b9e44b89da71ec89b8f292c08cff3cf7002"
+  ],
+  "models": {
+    "dnbr": {
+      "name": "dNBR",
+      "ha": 680.84,
+      "pixels": 17021,
+      "sha256": "015900e1b7111139acd1b13220b95e11b44be1d5f342969d9dec7d0274a05bee",
+      "pixels_sha256": "264b8f67b2eacd42974574677f0945d9c4546c600e1860ae76c7303df4f633db"
+    },
+    "rf": {
+      "name": "Random Forest",
+      "ha": 1260.0,
+      "pixels": 31500,
+      "sha256": "30189d6389a338f25494d1a35f8a9e4c58183da32037e54d31f0dad9aa29e49a",
+      "pixels_sha256": "50c809e429e72774ef84bef97d40283e01f7dc56fba1be4af18412dd8e15038f"
+    }
+  },
+  "forest_sha256": "d1a9ed4903c782e43f72eda06f34ad1a60126cbf4c1ddcf2f8cee43b665b779c",
+  "reference": {
+    "valid": 67891,
+    "hits": {
+      "dnbr": 15226,
+      "rf": 29666
+    }
+  }
+}

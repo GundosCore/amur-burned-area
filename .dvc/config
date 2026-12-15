@@ -1,0 +1,5 @@
+[core]
+    analytics = false
+    remote = portable
+['remote "portable"']
+    url = ../.dvc-store

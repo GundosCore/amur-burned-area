@@ -9,3 +9,9 @@ mlartifacts/
 mlflow.db
 mlflow.db-*
 reports/task3/
+
+viewer/node_modules/
+viewer/dist/
+.dvc-store/
+
+.venv-dvc/

@@ -1,6 +1,6 @@
 {
   "catboost_version": "1.2.10",
-  "git_commit": "0fb2e03aa1a4d74b264d16f9f421d38269c9a05b",
+  "git_commit": "f04f12dd68885a24a2398a08baa55f0f77cb9161",
   "data": {
     "split_sha256": "49bb36a821f08f9158df449f7cc2458e6136a1167ba96a4d88add84d87ab602c",
     "events_sha256": "e7e63f8d446dcaaf3edf054f64049d783771d4710978f32584bbfab418e6ef32",
@@ -249,7 +249,7 @@
   },
   "model": {
     "path": "data/processed/catboost.cbm",
-    "sha256": "3fe520bbf2b90509db1a534a2b3338f3d0074597e46bdc070e79b3dba21812af",
+    "sha256": "3a1ec5c2e18e99f272e89f201558ba2ea3dfa0cd11806c19297e95f02aa30e6f",
     "format": "cbm",
     "input": "float32 (N, 15) в порядке rf_experiment.FEATURES",
     "output": "метки 0 (фон) и 1 (гарь); маска 255 вне пригодных пикселей",
@@ -280,5 +280,5 @@
     "no_estimate_pixels": 952,
     "burned_ha": 1173.84
   },
-  "mlflow_run": "1a79a956782c40f3b150533321151b32"
+  "mlflow_run": "a0e506b9c27849f3a103b6c8c6d8396b"
 }

@@ -14,13 +14,28 @@ from rasterio.io import MemoryFile
 from api.demo import BANDS
 from api.reference import DEMO_SHA, reference_layer
 from model.burn_mask import classify, DEFAULT_THRESHOLD
-from model.rf_experiment import features
+from model.rf_experiment import features, FEATURES
 
 FOREST = Path("model/artifacts/forest.skops")
 FOREST_SHA = "d1a9ed4903c782e43f72eda06f34ad1a60126cbf4c1ddcf2f8cee43b665b779c"
 MAX_SIZE = 30 * 1024**2
 MAX_PIXELS = 1024**2
-METHODS = {"dnbr": "dNBR", "rf": "Random Forest"}
+CATBOOST = Path("model/artifacts/catboost.cbm")
+CATBOOST_SHA = "3a1ec5c2e18e99f272e89f201558ba2ea3dfa0cd11806c19297e95f02aa30e6f"
+METHODS = {"dnbr": "dNBR", "rf": "Random Forest", "catboost": "CatBoost"}
+
+
+@lru_cache(maxsize=1)
+def booster():
+    from catboost import CatBoostClassifier
+    content = CATBOOST.read_bytes()
+    if hashlib.sha256(content).hexdigest() != CATBOOST_SHA:
+        raise RuntimeError("Контрольная сумма CatBoost не совпала. Восстановите модель из DVC.")
+    model = CatBoostClassifier()
+    model.load_model(blob=content, format="cbm")
+    if list(model.feature_names_) != list(FEATURES):
+        raise RuntimeError("Нарушен порядок признаков CatBoost.")
+    return model
 
 
 @lru_cache(maxsize=1)
@@ -112,7 +127,7 @@ def analyze(before, after, method="all", *, demo=False):
         raise ValueError("Выбраны два одинаковых файла.")
     crs, t, (height, width) = grid
     valid = (a[5] == 1) & (b[5] == 1)
-    # Одинаковая область расчёта для обоих методов, включая знаменатели NDVI.
+    # Одинаковая область расчёта для всех методов, включая знаменатели NDVI.
     for scene in (a, b):
         valid &= (scene[3] + scene[0] > 0) & (scene[3] + scene[4] > 0)
     if not valid.any():
@@ -121,16 +136,20 @@ def analyze(before, after, method="all", *, demo=False):
     predictions = {}
     if method in ("all", "dnbr"):
         predictions["dnbr"] = mask
-    if method in ("all", "rf"):
-        mask_rf = np.full(valid.shape, 255, dtype="uint8")
+    learned = [key for key in ("rf", "catboost") if method in ("all", key)]
+    if learned:
+        for key in learned:
+            predictions[key] = np.full(valid.shape, 255, dtype="uint8")
         for start in range(0, height, 128):
             rows = slice(start, start + 128)
             ok = valid[rows]
             if ok.any():
                 x = features(*({k: scene[i, rows][ok] for i, k in
                                 [(0, "B04"), (3, "B8A"), (4, "B12")]} for scene in (a, b)))
-                mask_rf[rows][ok] = forest().predict(x)
-        predictions["rf"] = mask_rf
+                if "rf" in learned:
+                    predictions["rf"][rows][ok] = forest().predict(x)
+                if "catboost" in learned:
+                    predictions["catboost"][rows][ok] = booster().predict(x, thread_count=2)
     outputs = {key: result(key, codes, grid) for key, codes in predictions.items()}
     report = {"crs": str(crs), "width": width, "height": height, "x": t.c, "y": t.f,
               "pixel_m": 20, "dates": [first, last], "valid": int(valid.sum()),
@@ -140,6 +159,8 @@ def analyze(before, after, method="all", *, demo=False):
                          for k, item in outputs.items()}}
     if "rf" in outputs:
         report["forest_sha256"] = FOREST_SHA
+    if "catboost" in outputs:
+        report["catboost_sha256"] = CATBOOST_SHA
     reference = None
     if demo and tuple(report["input_sha256"]) == DEMO_SHA:
         reference = reference_layer(grid, valid, predictions)

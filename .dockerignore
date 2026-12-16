@@ -4,6 +4,7 @@
 !api/requirements.txt
 !model/
 !model/*.py
+!model/requirements-boost.txt
 !viewer/
 !viewer/package*.json
 !viewer/index.html
@@ -16,6 +17,8 @@
 !test/
 !test/runs/
 !test/runs/*.json
+!test/runs/boosting/
+!test/runs/boosting/*.json
 !task3/
 !task3/review/
 !task3/review/check_dates.csv

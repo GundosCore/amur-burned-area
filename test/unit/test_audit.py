@@ -16,6 +16,14 @@ class MetricsAuditTests(unittest.TestCase):
             result = check_metrics.audit(check_metrics.read_inputs(ROOT))
         self.assertEqual(result, 0, output.getvalue())
 
+    def test_wrong_boost_metrics(self):
+        data = check_metrics.read_inputs(ROOT)
+        data[-1]["validation"]["catboost"]["iou"] = 0
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(check_metrics.audit(data), 1)
+        self.assertIn("FAIL iou", output.getvalue())
+
     def test_negative_table_values(self):
         for sign in ("-", "−", "− "):
             with self.subTest(sign=sign), self.assertRaises(ValueError):

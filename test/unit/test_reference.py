@@ -1,7 +1,7 @@
 """Проверка данных, из которых строятся диаграммы и матрицы."""
 import unittest
 
-from api.reference import MODEL, evidence, read
+from api.reference import BOOST, MODEL, evidence, read
 
 
 class EvidenceTest(unittest.TestCase):
@@ -9,7 +9,7 @@ class EvidenceTest(unittest.TestCase):
         data = evidence()
         windows, docker = (data["checks"][key] for key in ("windows", "docker"))
         for key in ("crs", "x", "y", "width", "height", "pixel_m", "dates", "input_sha256",
-                    "forest_sha256", "reference", "valid", "excluded"):
+                    "forest_sha256", "catboost_sha256", "reference", "valid", "excluded"):
             self.assertEqual(windows[key], docker[key])
         for method, run in data["runs"].items():
             first = windows["models"][method]
@@ -21,9 +21,15 @@ class EvidenceTest(unittest.TestCase):
     def test_scores_and_support(self):
         info = evidence()
         experiment = read(MODEL / "comparison.json")
-        for key, method in (("dnbr", "dnbr_firemon"), ("rf", "random_forest")):
+        for key, method in (("dnbr", "dnbr_firemon"), ("rf", "random_forest"), ("catboost", "catboost")):
             run = info["runs"][key]
-            self.assertEqual(run["tags"]["mask_fingerprint"], experiment["masks"][method]["fingerprint"])
+            if key == "catboost":
+                experiment = read(BOOST / "comparison.json")
+                fingerprint = experiment["mask"]["fingerprint"]
+                self.assertEqual(len(info["boost_errors"]), 2)
+            else:
+                fingerprint = experiment["masks"][method]["fingerprint"]
+            self.assertEqual(run["tags"]["mask_fingerprint"], fingerprint)
             for prefix, section in (("val", "validation"), ("test", "test_arkhara")):
                 m = run["metrics"]
                 tp, fp, fn = (m[f"{prefix}_{name}"] for name in ("tp", "fp", "fn"))

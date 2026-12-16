@@ -21,7 +21,10 @@ nav button[aria-pressed=true]{color:white;background:#075f52;box-shadow:0 2px 6p
 .key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
 .dnbr{background:#d87431}
 .rf{background:#007965}
+.catboost{background:#6751b6}
 .charts,.matrix-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.matrix-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1060px){.matrix-grid{grid-template-columns:100%}}
 .charts{column-gap:44px}
 .chart{padding-top:12px;border-top:1px solid var(--line)}
 .chart p{margin:2px 0 8px}
@@ -60,6 +63,7 @@ nav button[aria-pressed=true]{color:white;background:#075f52;box-shadow:0 2px 6p
   .stack .panel{padding:12px}
   .outline-switch{font-size:12px}
   .run-card{font-size:14px}
-  .stack .tabs{width:100%}
+  .stack .tabs{width:100%;flex-wrap:wrap}
+  .cases .tabs button{flex:1 1 36%}
   .stack{gap:10px}
 }

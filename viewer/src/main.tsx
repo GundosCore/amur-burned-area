@@ -121,8 +121,8 @@ function App(){
               </details>
               <label className="method">Метод анализа
                 <select name="method" value={method} onChange={e=>setMethod(e.target.value)}>
-                  <option value="all">Сравнить методы</option>
-                  <option value="dnbr">dNBR</option><option value="rf">Random Forest</option>
+                  <option value="all">Сравнить три метода</option>
+                  <option value="dnbr">dNBR</option><option value="rf">Random Forest</option><option value="catboost">CatBoost</option>
                 </select>
               </label>
               <button className="run">{busy?'Идёт расчёт…':'Запустить анализ'}</button>
@@ -130,8 +130,8 @@ function App(){
           </form>
           <div className="help"><b>Как читать результат</b>
             <p>Порог dNBR отмечает участки, где индекс горения снизился на 0,10 и более.</p>
-            <p>Random Forest использует 15 признаков. Выберите карточку метода над картой, чтобы сменить маску.</p>
-            <p>Модель обучена на весенних пожарах Амурской области. Перенос на другие регионы и сезоны требует проверки.</p>
+            <p>Random Forest и CatBoost используют одни и те же 15 признаков. Выберите карточку метода над картой, чтобы сменить маску.</p>
+            <p>Модели обучены на весенних пожарах Амурской области. Перенос на другие регионы и сезоны требует проверки.</p>
           </div>
         </aside>
         {data?<Results data={data}/>:<div className="panel empty" role="status">{busy?<><div className="spinner"/>Обработка снимков и расчёт площади…</>:

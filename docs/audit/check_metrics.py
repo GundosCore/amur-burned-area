@@ -1,4 +1,4 @@
-"""Проверка сохранённых чисел на срезе проекта 0fb2e03; Python 3.12."""
+"""Сверка отчётов трёх методов с карточками запусков и таблицами проекта."""
 
 import argparse
 from copy import deepcopy
@@ -10,6 +10,7 @@ import sys
 
 
 MODEL = Path("docs/02-model")
+BOOST = Path("test/runs/boosting")
 CARDS = {
     "dnbr_firemon": MODEL / "runs/dnbr-firemon.json",
     "random_forest": MODEL / "runs/random-forest.json",
@@ -100,11 +101,13 @@ def read_inputs(root):
         load(root, OVERLAP),
         (root / MODEL_README).read_text(encoding="utf-8"),
         (root / ROOT_README).read_text(encoding="utf-8"),
+        load(root, BOOST / "catboost-run.json"),
+        load(root, BOOST / "comparison.json"),
     )
 
 
 def audit(data):
-    cards, report, pair, overlap, model_md, root_md = data
+    cards, report, pair, overlap, model_md, root_md, card, boost = data
     checks = Audit()
     sample = report["samples"]["validation"]
     positive, negative = count(sample["positive"]), count(sample["negative"])
@@ -114,7 +117,7 @@ def audit(data):
     pixel_m2 = dx * abs(dy)
     print(f"Сетка [{PAIR}:affine_row_major]: {dx} × {abs(dy)} м, {pixel_m2 / 10000} га/пиксель")
     root_ious = re.search(
-        r"IoU составил \*\*(\d+,\d+) у Random Forest\*\* и \*\*(\d+,\d+) у dNBR\*\*",
+        r"IoU составил \*\*(\d+,\d+) у Random Forest\*\*, \*\*(\d+,\d+) у CatBoost\*\* и \*\*(\d+,\d+) у dNBR\*\*",
         root_md,
     )
     if root_ious is None:
@@ -150,7 +153,7 @@ def audit(data):
             checks.check(f"val_{metric}", actual, validation[metric], f"{REPORT}:validation.{method}.{metric}", formula)
             checks.check(f"val_{metric}", actual, published, str(MODEL_README), formula)
             if metric == "iou":
-                root_iou = Decimal(root_ious.group(3 - column).replace(",", "."))
+                root_iou = Decimal(root_ious.group(3 if column == 1 else 1).replace(",", "."))
                 checks.check("val_iou", actual, root_iou, str(ROOT_README), formula)
 
         print(f"\n{method} / Архара: площадь полного пригодного окна")
@@ -177,6 +180,34 @@ def audit(data):
             checks.check("площадь", ha, window["all_predicted_burn_grid_ha"],
                          f"{OVERLAP}:full_window.all_predicted_burn_grid_ha", formula)
 
+    print("\nCatBoost / validation и Архара")
+    checks.structure("Разбиение CatBoost", card["data"]["split_sha256"] ==
+                     boost["data"]["split_sha256"] == report["split_sha256"])
+    checks.structure("Запуск CatBoost", card["run_id"] == boost["mlflow_run"])
+    for section in ("validation", "test_arkhara"):
+        row = card[section]
+        published = boost[section]["catboost"]
+        tp, fp, fn, tn = (count(row[k]) for k in ("tp", "fp", "fn", "tn"))
+        for key in ("tp", "fp", "fn", "tn"):
+            checks.check(key, count(row[key]), count(published[key]), section)
+        support = report["test_arkhara"]["random_forest"]
+        val = section == "validation"
+        checks.check("TP+FN", tp + fn, positive if val else support["eval_burned_px"], section)
+        checks.check("TN+FP", tn + fp, negative if val else support["eval_unburned_px"], section)
+        for key, (num, den) in fractions(tp, fp, fn).items():
+            value = ratio(num, den, 4)
+            checks.check(key, value, row[key], str(BOOST / "catboost-run.json"))
+            checks.check(key, value, published[key], str(BOOST / "comparison.json"))
+            if val and key == "iou":
+                checks.check(key, value, Decimal(root_ious.group(2).replace(",", ".")), str(ROOT_README))
+    px = count(card["mask"]["burned_pixels"])
+    ha = ratio(px * pixel_m2, 10000, 2)
+    for source, record in (("catboost-run.json", card["test_arkhara"]),
+                           ("comparison.json", boost["test_arkhara"]["catboost"])):
+        checks.check("пиксели", px, count(record["burned_px"]), source)
+        checks.check("площадь", ha, record["burned_ha"], source)
+    (root_ha,) = row_value(root_md, "CatBoost", 1)
+    checks.check("площадь", ha, root_ha, str(ROOT_README))
     print(f"\nИтог: {'FAIL' if checks.failures else 'OK'}, расхождений: {len(checks.failures)}")
     return int(bool(checks.failures))
 

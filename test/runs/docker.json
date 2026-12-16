@@ -30,14 +30,23 @@
       "pixels": 31500,
       "sha256": "13e617b4903e64c41593bf5912945bacc41fa497d8d634c6c54cb5b65bcac307",
       "pixels_sha256": "50c809e429e72774ef84bef97d40283e01f7dc56fba1be4af18412dd8e15038f"
+    },
+    "catboost": {
+      "name": "CatBoost",
+      "ha": 1173.84,
+      "pixels": 29346,
+      "sha256": "20f78ad971ea0ce12e85c7d2548d4128ef18ec7c05bac2a0e5573bdc6cfbfd9c",
+      "pixels_sha256": "2c1274edf6f2072460c5750dc6d840ec1f0500603bc4182e831bd528b97e6963"
     }
   },
   "forest_sha256": "d1a9ed4903c782e43f72eda06f34ad1a60126cbf4c1ddcf2f8cee43b665b779c",
+  "catboost_sha256": "3a1ec5c2e18e99f272e89f201558ba2ea3dfa0cd11806c19297e95f02aa30e6f",
   "reference": {
     "valid": 67891,
     "hits": {
       "dnbr": 15226,
-      "rf": 29666
+      "rf": 29666,
+      "catboost": 27600
     }
   }
 }

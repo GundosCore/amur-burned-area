@@ -6,9 +6,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from api.analysis import analyze, FOREST, MAX_SIZE
+from api.analysis import analyze, CATBOOST, FOREST, MAX_SIZE
 from api.demo import DEMO
-from api.reference import evidence, MODEL, RUNS, REVIEW, CHECKS
+from api.reference import evidence, MODEL, RUNS, REVIEW, CHECKS, BOOST
 
 app = FastAPI(title="Архара • анализ гарей", version="1.0")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
@@ -16,6 +16,7 @@ lock = Lock()
 
 FILES = {
     "comparison.json": MODEL / "comparison.json",
+    "comparison-all.json": BOOST / "comparison.json",
     "validation.png": MODEL / "validation-preview.png",
     "dates.csv": REVIEW / "check_dates.csv",
     **{p.name: p for p in RUNS.values()},
@@ -51,7 +52,7 @@ async def check_size(request: Request, call_next):
 @app.get("/api/status")
 def status():
     return {"demo": all((DEMO / f"{side}.tif").is_file() for side in ("before", "after")),
-            "forest": FOREST.is_file()}
+            "forest": FOREST.is_file(), "catboost": CATBOOST.is_file()}
 
 
 @app.get("/api/demo/{side}")

@@ -2,12 +2,13 @@
 import base64
 import hashlib
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from rasterio.io import MemoryFile
 from rasterio.transform import from_origin
 
-from api.analysis import analyze, FOREST, read_scene
+from api.analysis import analyze, CATBOOST, FOREST, read_scene
 from api.demo import BANDS, DEMO
 
 
@@ -47,6 +48,14 @@ class AnalysisTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 analyze(scene(.4), after, "dnbr")
 
+    def test_wrong_boost_checksum(self):
+        from api.analysis import booster
+        booster.cache_clear()
+        with patch("api.analysis.CATBOOST") as path:
+            path.read_bytes.return_value = b"changed"
+            with self.assertRaisesRegex(RuntimeError, "CatBoost"):
+                booster()
+
     def test_dates(self):
         for date in ["2020-02-31", "20200505", "май"]:
             with self.assertRaisesRegex(ValueError, "дата"):
@@ -60,20 +69,25 @@ class AnalysisTest(unittest.TestCase):
             self.assertIsNone(data["reference"])
             self.assertNotIn("reference", data["report"])
 
-    @unittest.skipUnless(FOREST.exists() and (DEMO / "after.tif").exists(), "Нужны файлы DVC")
+    @unittest.skipUnless(CATBOOST.exists() and FOREST.exists() and (DEMO / "after.tif").exists(), "Нужны файлы DVC")
     def test_reference(self):
         pair = [(DEMO / f"{side}.tif").read_bytes() for side in ("before", "after")]
         data = analyze(*pair, demo=True)
         self.assertEqual(data["report"]["reference"],
-                         {"valid": 67891, "hits": {"dnbr": 15226, "rf": 29666}})
+                         {"valid": 67891, "hits": {"dnbr": 15226, "rf": 29666, "catboost": 27600}})
         self.assertTrue(data["reference"]["lines"])
+        single = analyze(*pair, "catboost")
+        self.assertEqual(list(single["layers"]), ["catboost"])
+        self.assertEqual(single["report"]["models"]["catboost"], data["report"]["models"]["catboost"])
+        self.assertIsNone(single["reference"])
         self.assertIsNone(analyze(*pair, "dnbr")["reference"])
         self.assertEqual(data["report"]["valid"], 313416)
         expected = {
             "dnbr": "264b8f67b2eacd42974574677f0945d9c4546c600e1860ae76c7303df4f633db",
+            "catboost": "2c1274edf6f2072460c5750dc6d840ec1f0500603bc4182e831bd528b97e6963",
             "rf": "50c809e429e72774ef84bef97d40283e01f7dc56fba1be4af18412dd8e15038f",
         }
-        for name, count in (("dnbr", 17021), ("rf", 31500)):
+        for name, count in (("dnbr", 17021), ("rf", 31500), ("catboost", 29346)):
             layer = data["layers"][name]
             self.assertEqual(layer["pixels"], count)
             mask = base64.b64decode(layer["codes"])

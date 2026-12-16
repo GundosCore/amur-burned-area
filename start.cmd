@@ -4,12 +4,13 @@ cd /d "%~dp0"
 if not exist "data\demo\before.tif" goto missing
 if not exist "data\demo\after.tif" goto missing
 if not exist "model\artifacts\forest.skops" goto missing
+if not exist "model\artifacts\catboost.cbm" goto missing
 docker info >nul 2>&1
 if errorlevel 1 (
   echo Start Docker Desktop and wait for the engine.
   goto failed
 )
-docker image inspect amur-analysis:map-v2 >nul 2>&1
+docker image inspect amur-analysis:map-v3 >nul 2>&1
 if errorlevel 1 (
   docker compose build
   if errorlevel 1 goto failed

@@ -1,0 +1,99 @@
+{
+  "run_id": "1a79a956782c40f3b150533321151b32",
+  "experiment": "burn-mask-compare",
+  "run_name": "catboost",
+  "catboost_version": "1.2.10",
+  "git_commit": "0fb2e03aa1a4d74b264d16f9f421d38269c9a05b",
+  "seed": 2020,
+  "params": {
+    "learning_rate": 0.1,
+    "loss_function": "Logloss",
+    "random_seed": 2020,
+    "task_type": "CPU",
+    "thread_count": 4,
+    "allow_writing_files": false,
+    "verbose": false,
+    "depth": 6,
+    "iterations": 100,
+    "probability_threshold": 0.5
+  },
+  "data": {
+    "split_sha256": "49bb36a821f08f9158df449f7cc2458e6136a1167ba96a4d88add84d87ab602c",
+    "events_sha256": "e7e63f8d446dcaaf3edf054f64049d783771d4710978f32584bbfab418e6ef32",
+    "dev_pair": "20200417-20200505",
+    "test_pair": "20200505-20200522",
+    "inputs_sha256": {
+      "before/RGB.tif": "a12517d7c3ab224d0e4301842d4148510e83945763abf6d30c7557b5c95a9f3e",
+      "before/B8A.tif": "d97fd2cf83338058d6419e29546b5349f1ed6e25ad4a3d81cc6f8f57339672fd",
+      "before/B12.tif": "e3307ab2458da510faa83cd1a9e536c52340de8b9334e7f97f2b88c4ab566ffe",
+      "after/RGB.tif": "84c9dda9737228904086862a0a70254052303b602c3f26b7a717850b6f0db7db",
+      "after/B8A.tif": "909323674f8d03e522a34899c4e7e44c9c28f14a74778e5eb98b6f55724be23c",
+      "after/B12.tif": "41c71c8045bd37ef18d1ff07daf2f4130c03318d5daf7f3d807a70735f6b9c81",
+      "valid.tif": "0cff9e25631674bab7c80c3978b6b3dfd9d667045831895221400a46823373ad"
+    }
+  },
+  "validation": {
+    "tp": 5862,
+    "tn": 5378,
+    "fp": 622,
+    "fn": 138,
+    "precision": 0.9041,
+    "recall": 0.977,
+    "iou": 0.8852,
+    "dice": 0.9391
+  },
+  "test_arkhara": {
+    "tp": 27600,
+    "tn": 484,
+    "fp": 0,
+    "fn": 40291,
+    "precision": 1.0,
+    "recall": 0.4065,
+    "iou": 0.4065,
+    "dice": 0.5781,
+    "eval_pixels": 68375,
+    "eval_burned_px": 67891,
+    "eval_unburned_px": 484,
+    "burned_px": 29346,
+    "burned_ha": 1173.84
+  },
+  "model": {
+    "path": "data/processed/catboost.cbm",
+    "sha256": "3fe520bbf2b90509db1a534a2b3338f3d0074597e46bdc070e79b3dba21812af",
+    "format": "cbm",
+    "input": "float32 (N, 15) в порядке rf_experiment.FEATURES",
+    "output": "метки 0 (фон) и 1 (гарь); маска 255 вне пригодных пикселей",
+    "features": [
+      "B04_before",
+      "B8A_before",
+      "B12_before",
+      "B04_after",
+      "B8A_after",
+      "B12_after",
+      "NBR_before",
+      "NBR_after",
+      "dNBR",
+      "NDVI_before",
+      "NDVI_after",
+      "dNDVI",
+      "dB04",
+      "dB8A",
+      "dB12"
+    ],
+    "loaded_copy_mask_matches": true
+  },
+  "mask": {
+    "path": "data/processed/mask_catboost.tif",
+    "fingerprint": "40a1c3e3e8b2349702ae3bcb9633a81a70893a2f5cd54917637f36b8befdd009",
+    "valid_pixels": 313416,
+    "burned_pixels": 29346,
+    "no_estimate_pixels": 952,
+    "burned_ha": 1173.84
+  },
+  "artifacts": [
+    "model/catboost.cbm",
+    "prediction/mask_catboost.tif",
+    "dataset/split.csv"
+  ],
+  "replay_command": "python model/boosting.py replay --run-id 1a79a956782c40f3b150533321151b32"
+}

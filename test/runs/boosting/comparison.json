@@ -1,0 +1,284 @@
+{
+  "catboost_version": "1.2.10",
+  "git_commit": "0fb2e03aa1a4d74b264d16f9f421d38269c9a05b",
+  "data": {
+    "split_sha256": "49bb36a821f08f9158df449f7cc2458e6136a1167ba96a4d88add84d87ab602c",
+    "events_sha256": "e7e63f8d446dcaaf3edf054f64049d783771d4710978f32584bbfab418e6ef32",
+    "dev_pair": "20200417-20200505",
+    "test_pair": "20200505-20200522",
+    "inputs_sha256": {
+      "before/RGB.tif": "a12517d7c3ab224d0e4301842d4148510e83945763abf6d30c7557b5c95a9f3e",
+      "before/B8A.tif": "d97fd2cf83338058d6419e29546b5349f1ed6e25ad4a3d81cc6f8f57339672fd",
+      "before/B12.tif": "e3307ab2458da510faa83cd1a9e536c52340de8b9334e7f97f2b88c4ab566ffe",
+      "after/RGB.tif": "84c9dda9737228904086862a0a70254052303b602c3f26b7a717850b6f0db7db",
+      "after/B8A.tif": "909323674f8d03e522a34899c4e7e44c9c28f14a74778e5eb98b6f55724be23c",
+      "after/B12.tif": "41c71c8045bd37ef18d1ff07daf2f4130c03318d5daf7f3d807a70735f6b9c81",
+      "valid.tif": "0cff9e25631674bab7c80c3978b6b3dfd9d667045831895221400a46823373ad"
+    }
+  },
+  "samples": {
+    "train": {
+      "events": [
+        "GP2020-143002",
+        "GP2020-143929",
+        "GP2020-144174",
+        "GP2020-16423"
+      ],
+      "positive": 12000,
+      "negative": 11526
+    },
+    "validation": {
+      "events": [
+        "GP2020-142900",
+        "GP2020-16261"
+      ],
+      "positive": 6000,
+      "negative": 6000
+    }
+  },
+  "catboost_params": {
+    "learning_rate": 0.1,
+    "loss_function": "Logloss",
+    "random_seed": 2020,
+    "task_type": "CPU",
+    "thread_count": 4,
+    "allow_writing_files": false,
+    "verbose": false,
+    "depth": 6,
+    "iterations": 100,
+    "probability_threshold": 0.5
+  },
+  "random_forest_params": {
+    "n_estimators": 300,
+    "max_features": "sqrt",
+    "random_state": 2020,
+    "n_jobs": -1,
+    "max_depth": 8,
+    "min_samples_leaf": 5
+  },
+  "grid_validation": [
+    {
+      "depth": 4,
+      "iterations": 100,
+      "tp": 5857,
+      "tn": 5378,
+      "fp": 622,
+      "fn": 143,
+      "precision": 0.904,
+      "recall": 0.9762,
+      "iou": 0.8845,
+      "dice": 0.9387
+    },
+    {
+      "depth": 4,
+      "iterations": 250,
+      "tp": 5866,
+      "tn": 5325,
+      "fp": 675,
+      "fn": 134,
+      "precision": 0.8968,
+      "recall": 0.9777,
+      "iou": 0.8788,
+      "dice": 0.9355
+    },
+    {
+      "depth": 6,
+      "iterations": 100,
+      "tp": 5862,
+      "tn": 5378,
+      "fp": 622,
+      "fn": 138,
+      "precision": 0.9041,
+      "recall": 0.977,
+      "iou": 0.8852,
+      "dice": 0.9391
+    },
+    {
+      "depth": 6,
+      "iterations": 250,
+      "tp": 5852,
+      "tn": 5300,
+      "fp": 700,
+      "fn": 148,
+      "precision": 0.8932,
+      "recall": 0.9753,
+      "iou": 0.8734,
+      "dice": 0.9324
+    }
+  ],
+  "labels": {
+    "validation": "Автоматическая разметка по сезонному слою Greenpeace: гарь — пиксели внутри контура события, фон — пиксели не ближе 300 м к любому контуру, по трети каждого уровня NDVI. Полевой проверки нет.",
+    "test_arkhara": "Сезонный контур Greenpeace 39429 (гарь) и четыре визуально проверенных фоновых окна B01–B04 из задачи №3 (484 пикселя). Вне них разметки нет."
+  },
+  "validation": {
+    "dnbr_firemon": {
+      "tp": 5418,
+      "tn": 5505,
+      "fp": 495,
+      "fn": 582,
+      "precision": 0.9163,
+      "recall": 0.903,
+      "iou": 0.8342,
+      "dice": 0.9096
+    },
+    "random_forest": {
+      "tp": 5854,
+      "tn": 5428,
+      "fp": 572,
+      "fn": 146,
+      "precision": 0.911,
+      "recall": 0.9757,
+      "iou": 0.8907,
+      "dice": 0.9422
+    },
+    "catboost": {
+      "tp": 5862,
+      "tn": 5378,
+      "fp": 622,
+      "fn": 138,
+      "precision": 0.9041,
+      "recall": 0.977,
+      "iou": 0.8852,
+      "dice": 0.9391
+    },
+    "false_positives_by_surface": {
+      "низкий NDVI: открытый грунт, сухая трава": {
+        "pixels": 2000,
+        "dnbr_firemon": 98,
+        "random_forest": 108,
+        "catboost": 129
+      },
+      "средний NDVI": {
+        "pixels": 2000,
+        "dnbr_firemon": 127,
+        "random_forest": 156,
+        "catboost": 166
+      },
+      "высокий NDVI: зеленеющая растительность": {
+        "pixels": 2000,
+        "dnbr_firemon": 270,
+        "random_forest": 308,
+        "catboost": 327
+      }
+    }
+  },
+  "validation_false_positives_catboost": [
+    {
+      "x_utm": 589610,
+      "y_utm": 5455050,
+      "lon": 130.231123,
+      "lat": 49.241661,
+      "surface": "низкий NDVI: открытый грунт, сухая трава",
+      "dNBR": -0.0173,
+      "dNDVI": -0.0087
+    },
+    {
+      "x_utm": 590770,
+      "y_utm": 5454610,
+      "lon": 130.246957,
+      "lat": 49.237534,
+      "surface": "низкий NDVI: открытый грунт, сухая трава",
+      "dNBR": 0.34,
+      "dNDVI": -0.0132
+    }
+  ],
+  "test_arkhara": {
+    "evaluation_area": "valid × (контур Greenpeace 39429 ∪ фоновые окна B01–B04)",
+    "dnbr_firemon": {
+      "tp": 15226,
+      "tn": 484,
+      "fp": 0,
+      "fn": 52665,
+      "precision": 1.0,
+      "recall": 0.2243,
+      "iou": 0.2243,
+      "dice": 0.3664,
+      "eval_pixels": 68375,
+      "eval_burned_px": 67891,
+      "eval_unburned_px": 484,
+      "burned_px": 17021,
+      "burned_ha": 680.84
+    },
+    "random_forest": {
+      "tp": 29666,
+      "tn": 484,
+      "fp": 0,
+      "fn": 38225,
+      "precision": 1.0,
+      "recall": 0.437,
+      "iou": 0.437,
+      "dice": 0.6082,
+      "eval_pixels": 68375,
+      "eval_burned_px": 67891,
+      "eval_unburned_px": 484,
+      "burned_px": 31500,
+      "burned_ha": 1260.0
+    },
+    "catboost": {
+      "tp": 27600,
+      "tn": 484,
+      "fp": 0,
+      "fn": 40291,
+      "precision": 1.0,
+      "recall": 0.4065,
+      "iou": 0.4065,
+      "dice": 0.5781,
+      "eval_pixels": 68375,
+      "eval_burned_px": 67891,
+      "eval_unburned_px": 484,
+      "burned_px": 29346,
+      "burned_ha": 1173.84
+    }
+  },
+  "feature_importance_catboost": {
+    "B8A_after": 20.21,
+    "dB8A": 18.24,
+    "B04_after": 9.2,
+    "dNBR": 7.48,
+    "B12_before": 6.97,
+    "NDVI_before": 6.06,
+    "B12_after": 5.86,
+    "NDVI_after": 5.19,
+    "dNDVI": 4.95,
+    "NBR_before": 3.79,
+    "dB12": 3.32,
+    "dB04": 3.12,
+    "NBR_after": 2.92,
+    "B8A_before": 1.4,
+    "B04_before": 1.32
+  },
+  "model": {
+    "path": "data/processed/catboost.cbm",
+    "sha256": "3fe520bbf2b90509db1a534a2b3338f3d0074597e46bdc070e79b3dba21812af",
+    "format": "cbm",
+    "input": "float32 (N, 15) в порядке rf_experiment.FEATURES",
+    "output": "метки 0 (фон) и 1 (гарь); маска 255 вне пригодных пикселей",
+    "features": [
+      "B04_before",
+      "B8A_before",
+      "B12_before",
+      "B04_after",
+      "B8A_after",
+      "B12_after",
+      "NBR_before",
+      "NBR_after",
+      "dNBR",
+      "NDVI_before",
+      "NDVI_after",
+      "dNDVI",
+      "dB04",
+      "dB8A",
+      "dB12"
+    ],
+    "loaded_copy_mask_matches": true
+  },
+  "mask": {
+    "path": "data/processed/mask_catboost.tif",
+    "fingerprint": "40a1c3e3e8b2349702ae3bcb9633a81a70893a2f5cd54917637f36b8befdd009",
+    "valid_pixels": 313416,
+    "burned_pixels": 29346,
+    "no_estimate_pixels": 952,
+    "burned_ha": 1173.84
+  },
+  "mlflow_run": "1a79a956782c40f3b150533321151b32"
+}

@@ -1,5 +1,6 @@
 """Тесты CatBoost на синтетических данных: реальные снимки не нужны."""
 
+import importlib.util
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,8 @@ sys.path.insert(0, str(REPO))
 from model import boosting  # noqa: E402
 import rf_experiment as rf  # noqa: E402
 from burn_mask import mask_fingerprint  # noqa: E402
+
+HAS_CATBOOST = importlib.util.find_spec("catboost") is not None
 
 
 def synthetic_samples(n=400, seed=0):
@@ -77,6 +80,7 @@ class GridTest(unittest.TestCase):
         self.assertEqual(result["dice"], 0.5)
 
 
+@unittest.skipUnless(HAS_CATBOOST, "catboost не установлен: pip install -r model/requirements-boost.txt")
 class ModelTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
